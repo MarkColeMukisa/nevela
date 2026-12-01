@@ -35,7 +35,7 @@ jobs:
   benchmark:
     name: Nevela, Laravel, Grit, Rust, Next.js and Bun
     runs-on: ubuntu-latest
-    # Nine apps, four scenarios, three runs each, and the builds: about three and a half hours.
+    # Nine apps, four scenarios, three runs each, and the builds: about an hour and a half.
     timeout-minutes: 330
     defaults:
       run:
