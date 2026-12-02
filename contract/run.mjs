@@ -24,7 +24,8 @@ const say = (line) => console.log(`[contract] ${line}`);
 function runTests(baseUrl) {
   say(`testing ${baseUrl}`);
   // One file at a time: they share one database, and the activity test reads what the others leave.
-  const result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...tests], { stdio: 'inherit', env: { ...process.env, BASE_URL: baseUrl } });
+  const result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...tests], { stdio: 'inherit', env: { ...process.env, BASE_URL: baseUrl }, timeout: 8 * 60 * 1000 });
+  if (result.error) console.error(`[contract] the tests didn't finish: ${result.error.message}`);
   return result.status ?? 1;
 }
 
@@ -71,7 +72,7 @@ const env = {
 };
 
 function artisan(...args) {
-  const result = spawnSync(php, ['artisan', ...args], { cwd: api, env, encoding: 'utf8' });
+  const result = spawnSync(php, ['artisan', ...args], { cwd: api, env, encoding: 'utf8', timeout: 3 * 60 * 1000 });
   if (result.status !== 0) {
     console.error(result.stdout, result.stderr);
     throw new Error(`php artisan ${args.join(' ')} failed${result.error ? `: ${result.error.message}` : ''}`);
@@ -87,7 +88,16 @@ const freePort = () => new Promise((resolve, reject) => {
 });
 
 let server;
+let serverLog;
 let status = 1;
+
+/** The end of the PHP server's log, where a crash or a PHP error would show. */
+function showServerLog() {
+  if (!serverLog || !fs.existsSync(serverLog)) return;
+  const lines = fs.readFileSync(serverLog, 'utf8').trimEnd().split(/\r?\n/);
+  console.error(`[contract] the last lines of the server's log:\n${lines.slice(-30).join('\n')}`);
+}
+
 try {
   say(`database ${database}`);
   artisan('migrate', '--force', '--no-interaction');
@@ -96,9 +106,12 @@ try {
   const port = await freePort();
   const router = path.join(api, 'vendor', 'laravel', 'framework', 'src', 'Illuminate', 'Foundation', 'resources', 'server.php');
   // From public/, as `artisan serve` runs it: the router finds index.php in the folder it starts in.
-  server = spawn(php, ['-S', `127.0.0.1:${port}`, router], { cwd: path.join(api, 'public'), env, stdio: ['ignore', 'ignore', 'pipe'] });
-  let serverOutput = '';
-  server.stderr.on('data', (chunk) => { serverOutput = (serverOutput + chunk).slice(-4000); });
+  // Its log goes to a file, never a pipe: this process waits on the tests without reading a pipe,
+  // and the server stops dead once one fills (on Linux, after a few hundred requests).
+  serverLog = path.join(work, 'server.log');
+  const logFile = fs.openSync(serverLog, 'w');
+  server = spawn(php, ['-S', `127.0.0.1:${port}`, router], { cwd: path.join(api, 'public'), env, stdio: ['ignore', logFile, logFile] });
+  fs.closeSync(logFile);
   const baseUrl = `http://127.0.0.1:${port}/api`;
 
   let up = false;
@@ -109,9 +122,10 @@ try {
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
   }
-  if (!up) throw new Error(`the API didn't start on ${baseUrl}\n${serverOutput}`);
+  if (!up) throw new Error(`the API didn't start on ${baseUrl}`);
 
   status = runTests(baseUrl);
+  if (status !== 0) showServerLog();
 
   // The seal, checked the way deploy:check checks it, after everything the tests wrote.
   const out = artisan('tinker', '--execute', 'echo "SEAL ".json_encode(\\Nevela\\Laravel\\Activity\\Chain::verify());');
@@ -125,6 +139,7 @@ try {
   coverage();
 } catch (error) {
   console.error(`[contract] ${error.message}`);
+  showServerLog();
   status = 1;
 } finally {
   server?.kill();

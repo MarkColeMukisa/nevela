@@ -18,6 +18,8 @@ export async function call(method, path, { token, body, headers = {} } = {}) {
       ...headers,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
+    // A backend that stops answering fails the test, instead of the run waiting for ever.
+    signal: AbortSignal.timeout(15_000),
   });
   const text = await res.text();
   let json = null;
