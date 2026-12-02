@@ -122,7 +122,14 @@ In [October's run](https://github.com/MarkColeMukisa/nevela/actions/runs/3924935
 
 The log and the bell were about 60% of the gap. So they came first: the log now takes four trips to the database instead of six, and the bell stops as soon as there is nobody else to tell. Every entry is still sealed.
 
-**What that gained:** on Octane, writes went from 0.48× of hand-written Laravel in the race the day before to 0.53× in this one, about 12% more next to the same rival. Comparing the slowest and fastest runs, that is 0.47 to 0.50× before and 0.50 to 0.55× after. On PHP-FPM, 0.56× to 0.58× is within the spread of the runs, so this race shows no clear gain there. Read the 12% as rough: the two races ran on different CPUs, and ratios move between machines too. Nevela's other three ratios on Octane moved by less than 0.02, but on PHP-FPM `show` went from 0.77× to 0.71× with no change to how Nevela reads.
+**What that gained: a little, and less than one race suggested.** The race was run twice with the fix on the same type of CPU. Against hand-written Laravel with Sanctum, Nevela's writes were:
+
+| | Before the fix | With it, first race | With it, [second race](https://github.com/MarkColeMukisa/nevela/actions/runs/46771142388) |
+|---|--:|--:|--:|
+| Octane | 0.48× (0.47 to 0.50) | 0.53× (0.50 to 0.55) | 0.50× (0.47 to 0.53) |
+| PHP-FPM | 0.56× (0.55 to 0.59) | 0.58× (0.54 to 0.63) | 0.60× (0.57 to 0.60) |
+
+The ranges come from each race's slowest and fastest runs. Taken together, the two races put writes about 6 to 8% ahead of where they were, but each race on its own overlaps the one before the fix in at least one column, so the gain is no bigger than the noise between races. The race before the fix also ran on a different CPU. On a laptop, timing a single write showed the work after the answer down by about a third, but on one CPU that work is only part of the gap. Reading a ratio as rough applies to reads too: on PHP-FPM, `show` went from 0.77× to 0.71× with no change to how Nevela reads.
 
 Next comes the rest of the write path, then the sign-in lookup, then caching.
 
