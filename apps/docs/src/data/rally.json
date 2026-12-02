@@ -1,9 +1,9 @@
 {
-  "run": "https://github.com/MarkColeMukisa/nevela/actions/runs/45901640680",
-  "date": "2026-11-26T22:12:54Z",
-  "commit": "09e3f5e",
+  "run": "https://github.com/MarkColeMukisa/nevela/actions/runs/45964770984",
+  "date": "2026-11-27T08:33:41Z",
+  "commit": "3730b10",
   "machine": "4 CPUs, 16759431168 bytes, Ubuntu 26.04.1 LTS",
-  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
   "limits": "app 1 CPUs, postgres 2 CPUs, 8 PHP-FPM or Octane workers",
   "load": "50 virtual users, 30s per run, 3 runs per app and scenario",
   "versions": {
@@ -34,270 +34,270 @@
   "results": {
     "laravel": {
       "show": {
-        "rps": 198,
-        "min": 192,
-        "max": 206,
+        "rps": 252,
+        "min": 249,
+        "max": 256,
         "bound": "the app",
         "failed": 0
       },
       "list": {
-        "rps": 132,
-        "min": 125,
-        "max": 132,
+        "rps": 174,
+        "min": 167,
+        "max": 180,
         "bound": "the app",
         "failed": 0
       },
       "write": {
-        "rps": 168,
-        "min": 162,
-        "max": 169,
+        "rps": 221,
+        "min": 216,
+        "max": 222,
         "bound": "the app",
         "failed": 0
       },
       "mixed": {
-        "rps": 126,
-        "min": 123,
-        "max": 135,
+        "rps": 181,
+        "min": 176,
+        "max": 183,
         "bound": "the app",
         "failed": 0
       }
     },
     "laravel-auth": {
       "show": {
-        "rps": 149,
-        "min": 146,
-        "max": 152,
+        "rps": 185,
+        "min": 175,
+        "max": 186,
         "bound": "the app",
         "failed": 0
       },
       "list": {
-        "rps": 105,
-        "min": 104,
-        "max": 107,
+        "rps": 137,
+        "min": 134,
+        "max": 144,
         "bound": "the app",
         "failed": 0
       },
       "write": {
-        "rps": 131,
-        "min": 127,
-        "max": 132,
+        "rps": 162,
+        "min": 158,
+        "max": 170,
         "bound": "the app",
         "failed": 0
       },
       "mixed": {
-        "rps": 102,
-        "min": 100,
-        "max": 104,
+        "rps": 142,
+        "min": 134,
+        "max": 147,
         "bound": "the app",
         "failed": 0
       }
     },
     "nevela": {
       "show": {
-        "rps": 114,
-        "min": 106,
-        "max": 117,
+        "rps": 131,
+        "min": 130,
+        "max": 146,
         "bound": "the app",
         "failed": 0
       },
       "list": {
-        "rps": 82,
-        "min": 81,
-        "max": 85,
+        "rps": 107,
+        "min": 102,
+        "max": 110,
         "bound": "the app",
         "failed": 0
       },
       "write": {
-        "rps": 73,
-        "min": 73,
-        "max": 75,
+        "rps": 94,
+        "min": 92,
+        "max": 100,
         "bound": "the app",
         "failed": 0
       },
       "mixed": {
-        "rps": 81,
-        "min": 79,
-        "max": 81,
+        "rps": 111,
+        "min": 106,
+        "max": 112,
         "bound": "the app",
         "failed": 0
       }
     },
     "laravel-auth-octane": {
       "show": {
-        "rps": 284,
-        "min": 273,
-        "max": 287,
+        "rps": 369,
+        "min": 363,
+        "max": 381,
         "bound": "the app",
         "failed": 0
       },
       "list": {
-        "rps": 147,
-        "min": 145,
-        "max": 148,
+        "rps": 195,
+        "min": 193,
+        "max": 199,
         "bound": "the app",
         "failed": 0
       },
       "write": {
-        "rps": 217,
-        "min": 215,
-        "max": 217,
+        "rps": 288,
+        "min": 283,
+        "max": 291,
         "bound": "the app",
         "failed": 0
       },
       "mixed": {
-        "rps": 149,
-        "min": 144,
-        "max": 154,
+        "rps": 213,
+        "min": 213,
+        "max": 214,
         "bound": "the app",
         "failed": 0
       }
     },
     "nevela-octane": {
       "show": {
-        "rps": 203,
-        "min": 196,
-        "max": 209,
+        "rps": 263,
+        "min": 251,
+        "max": 268,
         "bound": "the app",
         "failed": 0
       },
       "list": {
-        "rps": 116,
-        "min": 115,
-        "max": 117,
+        "rps": 157,
+        "min": 153,
+        "max": 164,
         "bound": "the app",
         "failed": 0
       },
       "write": {
-        "rps": 103,
-        "min": 101,
-        "max": 107,
+        "rps": 153,
+        "min": 146,
+        "max": 156,
         "bound": "the app",
         "failed": 0
       },
       "mixed": {
-        "rps": 116,
-        "min": 115,
-        "max": 118,
+        "rps": 168,
+        "min": 167,
+        "max": 169,
         "bound": "the app",
         "failed": 0
       }
     },
     "grit": {
       "show": {
-        "rps": 2075,
-        "min": 2038,
-        "max": 2102,
+        "rps": 2610,
+        "min": 2554,
+        "max": 2652,
         "bound": "the app",
         "failed": 0
       },
       "list": {
-        "rps": 1192,
-        "min": 1175,
-        "max": 1195,
+        "rps": 1636,
+        "min": 1591,
+        "max": 1637,
         "bound": "the app",
         "failed": 0
       },
       "write": {
-        "rps": 1802,
-        "min": 1797,
-        "max": 1826,
+        "rps": 2430,
+        "min": 2357,
+        "max": 2475,
         "bound": "the app",
         "failed": 0
       },
       "mixed": {
-        "rps": 869,
-        "min": 867,
-        "max": 876,
+        "rps": 1173,
+        "min": 1164,
+        "max": 1186,
         "bound": "the database",
         "failed": 0
       }
     },
     "bun": {
       "show": {
-        "rps": 2926,
-        "min": 2896,
-        "max": 2961,
+        "rps": 3926,
+        "min": 3919,
+        "max": 4184,
         "bound": "the app",
         "failed": 0
       },
       "list": {
-        "rps": 794,
-        "min": 781,
-        "max": 804,
+        "rps": 1067,
+        "min": 1065,
+        "max": 1426,
         "bound": "the database",
         "failed": 0
       },
       "write": {
-        "rps": 2830,
-        "min": 2818,
-        "max": 2835,
+        "rps": 4128,
+        "min": 4000,
+        "max": 4163,
         "bound": "the app",
         "failed": 0
       },
       "mixed": {
-        "rps": 809,
-        "min": 801,
-        "max": 838,
+        "rps": 1071,
+        "min": 1038,
+        "max": 1231,
         "bound": "the database",
         "failed": 0
       }
     },
     "rust": {
       "show": {
-        "rps": 6525,
-        "min": 6490,
-        "max": 6595,
-        "bound": "the app",
+        "rps": 8722,
+        "min": 8064,
+        "max": 9251,
+        "bound": "neither",
         "failed": 0
       },
       "list": {
-        "rps": 795,
-        "min": 790,
-        "max": 815,
+        "rps": 1373,
+        "min": 1076,
+        "max": 1721,
         "bound": "the database",
         "failed": 0
       },
       "write": {
-        "rps": 6517,
-        "min": 6493,
-        "max": 6670,
+        "rps": 8805,
+        "min": 8751,
+        "max": 9205,
         "bound": "neither",
         "failed": 0
       },
       "mixed": {
-        "rps": 807,
-        "min": 804,
-        "max": 833,
+        "rps": 1094,
+        "min": 1070,
+        "max": 1113,
         "bound": "the database",
         "failed": 0
       }
     },
     "nextjs": {
       "show": {
-        "rps": 362,
-        "min": 344,
-        "max": 396,
+        "rps": 481,
+        "min": 454,
+        "max": 513,
         "bound": "the app",
         "failed": 0
       },
       "list": {
-        "rps": 204,
-        "min": 202,
-        "max": 206,
+        "rps": 269,
+        "min": 261,
+        "max": 269,
         "bound": "the app",
         "failed": 0
       },
       "write": {
-        "rps": 420,
-        "min": 419,
-        "max": 431,
+        "rps": 568,
+        "min": 488,
+        "max": 576,
         "bound": "the app",
         "failed": 0
       },
       "mixed": {
-        "rps": 198,
-        "min": 198,
-        "max": 202,
+        "rps": 274,
+        "min": 272,
+        "max": 279,
         "bound": "the app",
         "failed": 0
       }

@@ -61,7 +61,7 @@ cd benchmarks
 go install github.com/MUKE-coder/grit/v3/cmd/grit@v3.581.0
 ./apps/grit.sh        # Grit's side, from its CLI (run.sh does it too when it is missing)
 ./run.sh check        # every app answers every scenario; nothing kept
-./run.sh              # 3 runs × 4 scenarios × 9 apps, about three hours
+./run.sh              # 3 runs × 4 scenarios × 9 apps, about an hour and a half
 node report.mjs       # the tables, from results/latest
 ```
 

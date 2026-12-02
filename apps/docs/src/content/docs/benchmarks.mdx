@@ -37,10 +37,10 @@ Rust, Bun and Next.js check the token's signature and read nothing from the data
 
 ## Results
 
-Measured on 26 November 2026, [on a GitHub runner](https://github.com/MarkColeMukisa/nevela/actions/runs/45901640680), with Nevela as it is after 0.44.0:
+Measured on 27 November 2026, [on a GitHub runner](https://github.com/MarkColeMukisa/nevela/actions/runs/45964770984), with Nevela 0.45.1 and the first speed step below:
 
 ```
-machine: 4 CPUs (AMD EPYC 7763), 16 GB, Ubuntu 26.04
+machine: 4 CPUs (AMD EPYC 9V74), 16 GB, Ubuntu 26.04
 limits:  each app 1 CPU (8 workers for PHP-FPM or Octane), Postgres 2 CPUs
 load:    50 virtual users, 30 seconds a run, 3 runs of each, the median reported
 php 8.5.13, Laravel 13.44.1, Grit 3.581.0 on Go 1.26.11, Bun 1.3.5,
@@ -51,39 +51,41 @@ Requests a second (more is better), in the order the apps finished:
 
 | App | `show` | `list` | `write` | `mixed` |
 |---|--:|--:|--:|--:|
-| Rust | 6,525 | 795 | 6,517 | 807 |
-| Bun | 2,926 | 794 | 2,830 | 809 |
-| Grit | 2,075 | 1,192 | 1,802 | 869 |
-| Next.js | 362 | 204 | 420 | 198 |
-| Laravel + Sanctum, Octane | 284 | 147 | 217 | 149 |
-| Laravel | 198 | 132 | 168 | 126 |
-| Nevela, Octane | 203 | 116 | 103 | 116 |
-| Laravel + Sanctum | 149 | 105 | 131 | 102 |
-| Nevela | 114 | 82 | 73 | 81 |
+| Rust | 8,722 | 1,373 | 8,805 | 1,094 |
+| Bun | 3,926 | 1,067 | 4,128 | 1,071 |
+| Grit | 2,610 | 1,636 | 2,430 | 1,173 |
+| Next.js | 481 | 269 | 568 | 274 |
+| Laravel + Sanctum, Octane | 369 | 195 | 288 | 213 |
+| Laravel | 252 | 174 | 221 | 181 |
+| Nevela, Octane | 263 | 157 | 153 | 168 |
+| Laravel + Sanctum | 185 | 137 | 162 | 142 |
+| Nevela | 131 | 107 | 94 | 111 |
+
+This runner's CPU is not the one in [the race the day before](https://github.com/MarkColeMukisa/nevela/actions/runs/45901640680) (an EPYC 7763), and nearly every number here is about a third higher, whichever app it is. That is the machine. Compare the apps within one race, not their numbers across two.
 
 The scenarios: `show` is one product by its id, `list` a page of 20 and the total, `write` validates and inserts one, and `mixed` is 85% list, 10% show and 5% write. No app failed a single request.
 
 What held each one back matters as much as the number:
 
 - **The PHP apps and Next.js ran out of CPU everywhere, and so did Grit on `show`, `list` and `write`.** Their one CPU was at 100% while Postgres had room, so those numbers are each app's ceiling on one CPU.
-- **Bun and Rust on `list` and `mixed`, and Grit on `mixed`, ran out of database.** Postgres was at 200%, both its CPUs, while the app had room. Counting 10,000 rows for every page is most of the work there, and about 800 a second is what this Postgres managed. Grit's `list` went past that with Postgres at half the load, so Grit asks it for less.
-- **Rust on `show` and `write` didn't run out of either.** Its CPU was at 82 to 90%. The fifty users wait for each answer before asking again, and they couldn't ask any faster, so Rust's number there is a floor.
+- **Bun and Rust on `list` and `mixed`, and Grit on `mixed`, ran out of database.** Postgres was at 200%, both its CPUs, while the app had room. Counting 10,000 rows for every page is most of the work there, and about 1,100 a second on `mixed` is what this Postgres managed. Grit's `list` reached 1,636 with Postgres at 117%, little more than half its limit, so Grit asks it for less.
+- **Rust on `show` and `write` didn't run out of either.** Its CPU was at 80 to 84%. The fifty users wait for each answer before asking again, and they couldn't ask any faster, so Rust's number there is a floor.
 
-The three runs of each app were close. The charts show the slowest and fastest of them, and none of the rankings above falls within that spread, except Bun against Rust on `list` and `mixed`, where both hit the same database ceiling.
+The charts show the slowest and fastest of each app's three runs. Most were close, but where Postgres was the limit some weren't: Rust's `list` ran from 1,076 to 1,721 a second, and Bun's from 1,065 to 1,426. Where two apps' runs overlap, neither is ahead. That is Rust against Grit and against Bun on `list`, Bun against Grit and against Rust on `mixed`, and Nevela on Octane against Laravel with no sign-in on `show`.
 
 ## What the numbers say
 
 The matchups, in the order the rivals finished, each against Nevela on Octane.
 
-**Rust, 7 to 63 times as fast.** The gap is widest where the database does least: one product or one insert, 32 and 63 times. Where both wait on Postgres it narrows to 7. A compiled binary with written-out queries and a sign-in that reads nothing is close to the most one CPU can do.
+**Rust, 7 to 58 times as fast.** The gap is widest where the database does least: one product or one insert, 33 and 58 times. Where Postgres is Rust's limit it narrows to 9 times on `list` and 7 on `mixed`. A compiled binary with written-out queries and a sign-in that reads nothing is close to the most one CPU can do.
 
-**Bun, 7 to 27 times.** A JavaScript runtime, and it served about half of what Rust did on single reads and writes, then tied it where the database was the limit.
+**Bun, 6 to 27 times.** A JavaScript runtime, and it served a little under half of what Rust did on single reads and writes, then was too close to it to call where the database was the limit.
 
-**Grit, 7 to 18 times.** Grit is the fairest rival: a generated API, like Nevela's, that looks its user up on every request. Go and Gin do that work many times faster than PHP does.
+**Grit, 7 to 16 times.** Grit is the fairest rival: a generated API, like Nevela's, that looks its user up on every request. Go and Gin do that work many times faster than PHP does, and on `mixed` Grit came out ahead of Rust.
 
-**Next.js, 1.7 to 4 times.** The closest rival, and the only one that is, like Laravel, a full framework in an interpreted language. It still serves 1.7 times as many reads, and 4 times as many writes.
+**Next.js, 1.6 to 3.7 times.** The closest rival after Laravel itself, and like Laravel a full framework. It still serves 1.7 to 1.8 times as many reads, and 3.7 times as many writes.
 
-**Laravel, 1.3 to 2.1 times.** The same API written by hand, behind Sanctum, on Octane. This is the matchup that measures what Nevela itself costs.
+**Laravel, 1.2 to 1.9 times.** The same API written by hand, behind Sanctum, on Octane. This is the matchup that measures what Nevela itself costs.
 
 ## Where Nevela loses, and why
 
@@ -91,26 +93,42 @@ Nevela is a Laravel package, so it can't be faster than Laravel. The question is
 
 | Scenario | Nevela against Laravel + Sanctum, PHP-FPM | The same, on Octane | Nevela on Octane against Nevela on PHP-FPM |
 |---|--:|--:|--:|
-| `show` | 0.77× | 0.72× | 1.78× |
-| `list` | 0.78× | 0.79× | 1.42× |
-| `write` | 0.56× | 0.48× | 1.42× |
-| `mixed` | 0.79× | 0.78× | 1.44× |
+| `show` | 0.71× | 0.71× | 2.01× |
+| `list` | 0.78× | 0.80× | 1.46× |
+| `write` | 0.58× | 0.53× | 1.62× |
+| `mixed` | 0.78× | 0.79× | 1.51× |
 
-**Signing in costs 18 to 25% on its own.** Putting the hand-written routes behind Sanctum takes that off. Every request looks up its token and its user. An API people sign in to pays this whatever it is built with.
+**Signing in costs 22 to 27% on its own.** Putting the hand-written routes behind Sanctum takes that off. Every request looks up its token and its user. An API people sign in to pays this whatever it is built with.
 
-**Reads cost Nevela about a fifth more than the hand-written app.** For one product, Laravel with Sanctum asks Postgres three things: the token, the user, the product. Nevela asks four: the same three and **the user's roles**, for the permission check. The generated code also does more in PHP: an API Resource for each product, a policy check, and, since step 11, a look at the block list on every request (from the cache, not the database) and a check of the path against what scanners ask for.
+**Nevela serves 20 to 29% fewer reads than the hand-written app.** The gap is smallest for a list and largest for one product. For one product, Laravel with Sanctum asks Postgres three things: the token, the user, the product. Nevela asks four: the same three and **the user's roles**, for the permission check. The generated code also does more in PHP: an API Resource for each product, a policy check, and, since step 11, a look at the block list on every request (from the cache, not the database) and a check of the path against what scanners ask for.
 
-**Writes cost Nevela about half.** This is where Nevela is furthest behind, and further than it was. A write does three things the hand-written one doesn't:
+**Nevela serves 42 to 47% fewer writes.** This is where it is furthest behind. Besides the roles and the checks every request gets, a write does three things the hand-written one doesn't, and checks its input another way:
 
 - **It writes to the activity log, and seals it.** Since step 11 every entry is chained to the one before by a keyed hash, so nobody can quietly change the log. Writing one takes a transaction and a lock on the head of the chain, so writes to the log happen one at a time.
+- **It tells the bell,** which looks for anyone else who may see the new product. The log and the bell both run after the answer is sent, but they keep the worker busy, so it starts its next request later.
 - **It reads the new product back** after inserting it, so the answer has every column as the database stored it.
 - **It validates through a form request,** with the unique check on `sku`.
 
-In [October's run](https://github.com/MarkColeMukisa/nevela/actions/runs/39249357784), on the same CPU, Nevela's writes were 0.83× of Laravel with Sanctum on PHP-FPM, and its reads 0.86 to 0.88×. The sealed log is the biggest change to the write path since then, but how much of the drop each piece accounts for hasn't been measured separately yet. That is the next speed step: the write path first, then the sign-in lookup, then caching.
+In [October's run](https://github.com/MarkColeMukisa/nevela/actions/runs/39249357784), before the log was sealed, Nevela's writes were 0.83× of Laravel with Sanctum on PHP-FPM, and its reads 0.86 to 0.88×. To see what costs what now, pieces of a write were switched off and the writes measured again, on a laptop rather than this runner, with both apps on Octane:
 
-**Octane makes Nevela 1.4 to 1.8 times as fast.** It gains most where a request does least, a single product, because there Laravel's startup was most of the work. Where speed matters, run Nevela on Octane: there it serves about as many single reads as hand-written Laravel with no sign-in does on PHP-FPM.
+| Before the first speed step | Writes a second |
+|---|--:|
+| Nevela | 35 |
+| Without reading the product back | 37 |
+| Without the bell | 39 |
+| Without the log and the bell | 52 |
+| Without any of the three | 55 |
+| Laravel + Sanctum | 63 |
 
-These are ceilings on one CPU. On that one CPU, a Nevela app still answers more than a hundred signed-in requests a second, every one checked against its roles and every change logged and sealed.
+The log and the bell were about 60% of the gap. So they came first: the log now takes four trips to the database instead of six, and the bell stops as soon as there is nobody else to tell. Every entry is still sealed.
+
+**What that gained:** on Octane, writes went from 0.48× of hand-written Laravel in the race the day before to 0.53× in this one, about 12% more next to the same rival. Comparing the slowest and fastest runs, that is 0.47 to 0.50× before and 0.50 to 0.55× after. On PHP-FPM, 0.56× to 0.58× is within the spread of the runs, so this race shows no clear gain there. Read the 12% as rough: the two races ran on different CPUs, and ratios move between machines too. Nevela's other three ratios on Octane moved by less than 0.02, but on PHP-FPM `show` went from 0.77× to 0.71× with no change to how Nevela reads.
+
+Next comes the rest of the write path, then the sign-in lookup, then caching.
+
+**Octane makes Nevela 1.5 to 2 times as fast.** It gains most where a request does least, a single product, because there Laravel's startup was most of the work. Where speed matters, run Nevela on Octane: there it serves about as many single reads as hand-written Laravel with no sign-in does on PHP-FPM.
+
+These are ceilings on one CPU. On that one CPU, a Nevela app on Octane still answers more than 150 signed-in requests a second, every one checked against its roles and every change logged and sealed.
 
 ## Fair to all of them
 
@@ -123,7 +141,7 @@ The harness follows [Grit's](https://github.com/MUKE-coder/grit/tree/main/benchm
 - **The same question for each app.** The Laravel apps take the same `page`, `perPage`, `sort` and `q` as Nevela's and return the same `{ data, meta }`. Grit, Bun, Rust and Next.js answer Grit's API on Grit's table, with the same page size, and the Rust app returns the same shape of JSON as the Bun app.
 - **Octane as it ships.** Each worker is replaced after 500 requests, Octane's default.
 
-A shared GitHub runner is not a quiet machine, which is why the apps are compared within one run and not across runs. On another machine the numbers will differ, and the ratios between the apps should hold.
+A shared GitHub runner is not a quiet machine, which is why the apps are compared within one run and not across runs. On another machine the numbers will differ, and the ratios between the apps should stay close, though not exactly the same.
 
 ## Run it yourself
 
@@ -133,10 +151,10 @@ The harness is in the repository, under [`benchmarks/`](https://github.com/MarkC
 git clone https://github.com/MarkColeMukisa/nevela.git
 cd nevela/benchmarks
 ./run.sh check     # every app answers every scenario; nothing kept
-./run.sh           # about three hours, for all nine
+./run.sh           # about an hour and a half, for all nine
 node report.mjs    # the tables, from results/latest
 ```
 
 It builds the Nevela app from the package in your checkout, so it measures the code as it is now. `APPS="nevela-octane rust"` measures fewer apps. On a machine with more cores, give the apps what Grit's harness does: `APP_CPUS=4 PG_CPUS=8 FPM_WORKERS=32 ./run.sh`.
 
-It also runs on GitHub as the **Benchmark** workflow, by hand from the Actions tab and on any pull request that changes `benchmarks/`. The tables are in the run's summary.
+It also runs on GitHub as the **Benchmark** workflow, by hand from the Actions tab and on any pull request that changes `benchmarks/`. By hand, it can race fewer apps and scenarios: `nevela-octane laravel-auth-octane` with `write` takes about twenty minutes, enough to see what a change to Nevela did. The tables are in the run's summary.
