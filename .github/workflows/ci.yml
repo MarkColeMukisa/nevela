@@ -72,6 +72,30 @@ jobs:
           ls storage/app/private/nevela/originals/products/image/*/*/ | grep -q '\.png$'
       - run: php artisan test
 
+  # The API from the outside: contract/ tests it over HTTP only, as the web and phone apps
+  # use it, so the same tests can check another backend later (the Rust experiment).
+  contract:
+    name: API contract (over HTTP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: pdo_sqlite, gd, exif, fileinfo
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: composer install --no-interaction --no-progress --prefer-dist
+        working-directory: apps/api
+      - name: Prepare environment
+        working-directory: apps/api
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+      - run: node contract/run.mjs
+
   # The tests above run on SQLite. Postgres is stricter in ways that matter: one failed
   # statement aborts the transaction it is in, grouping and casts are checked, and text
   # compares by case. An app in production is more often on this than on SQLite.
