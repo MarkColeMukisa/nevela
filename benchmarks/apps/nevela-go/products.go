@@ -58,6 +58,8 @@ func (p *Product) JSON() map[string]any {
 }
 
 // The columns as the API sends them: times in Carbon's toJSON() form, read as PHP reads them.
+// They take the columns' own names, so a sort names the table (products.created_at): a bare
+// "created_at" in ORDER BY is the formatted text, which Postgres would make and sort for every row.
 const columns = `id::text as id, name, sku, description, price::float8 as price, stock, active, ` +
 	`to_char(created_at, 'YYYY-MM-DD"T"HH24:MI:SS".000000Z"') as created_at, ` +
 	`to_char(updated_at, 'YYYY-MM-DD"T"HH24:MI:SS".000000Z"') as updated_at`
@@ -199,7 +201,7 @@ func index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	rows, err := db.Select[Product](r, `select `+columns+` from products where deleted_at is null order by created_at desc, id desc limit ? offset ?`, perPage, (page-1)*perPage)
+	rows, err := db.Select[Product](r, `select `+columns+` from products where deleted_at is null order by products.created_at desc, products.id desc limit ? offset ?`, perPage, (page-1)*perPage)
 	if err != nil {
 		return web.Fail(err)
 	}
