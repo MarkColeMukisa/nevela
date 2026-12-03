@@ -8,6 +8,13 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+_Every sign-in scored for how risky it looks_
+
+### Added
+
+- Suspicious sign-ins, recorded (step 13, part 1). Every sign-in, by every method, is scored before its session starts: a device or a network the account has never used, recent wrong passwords for it, an address trying many accounts, a script rather than a browser. Medium from 30, high from 60. For now the scores are only recorded (`NEVELA_SUSPICIOUS_SIGN_INS=monitor`, the default; `off` records nothing), and `php nevela security sign-ins` lists them. Telling the person, and a second step for a high one, come next. [Suspicious sign-ins](apps/docs/src/content/docs/guides/security.md#suspicious-sign-ins) in the docs. A new table: run `php nevela migrate`.
+- Nevela's sign-in fires Laravel's `Login` and `Failed` events on the `sanctum` guard, so listeners and packages that wait for them hear every sign-in. `Failed` carries the email only.
+
 ## [0.45.2] - 2026-12-03
 
 _Writes do less after the answer: the sealed log in fewer trips_
