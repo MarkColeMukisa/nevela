@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+### Fixed
+
+- Signing out of the dashboard no longer shows "Not found" for a moment first ([#174](https://github.com/MarkColeMukisa/nevela/issues/174)). The account menu, the sign-out button and the inactivity sign-out now go through the auth route (`DELETE /api/auth/token`) instead of the `signOutAction` server action, whose cookie change redrew the page with no one signed in. `signOutAction` stays for apps that call it.
+
 ## [0.47.0] - 2026-12-03
 
 _A tidier sidebar, with a search for every page_

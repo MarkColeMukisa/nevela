@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { KeyRoundIcon, LogOutIcon, MonitorSmartphoneIcon, ShieldCheckIcon, UserIcon } from "lucide-react";
-import { signOutAction } from "@/app/auth-actions";
+import { authClient } from "@/lib/auth-client";
 import { authConfig, twoFactorAvailable } from "@/lib/auth-config";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import {
@@ -26,7 +26,7 @@ export { UserAvatar };
  */
 export function UserMenuItems({ user }: { user: DashboardUser }) {
   const signOut = async () => {
-    await signOutAction();
+    await authClient.signOut();
     window.location.assign("/sign-in");
   };
 
