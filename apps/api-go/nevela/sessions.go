@@ -248,6 +248,8 @@ func (p *Pair) SessionOf() string { return p.session }
 type signedIn struct {
 	user    *User
 	session string
+	grants  []string
+	loaded  bool
 }
 
 type signedInKey struct{}
@@ -255,10 +257,18 @@ type signedInKey struct{}
 // Bearer is the middleware every signed-in route has: a live access token, or a 401.
 type Bearer struct{}
 
-type accessToken struct {
-	SessionID string
-	TokenHash string
-	ExpiresAt string
+// signedInRow is a token, its session and its user, read in one query.
+type signedInRow struct {
+	TokenHash      string
+	TokenExpiresAt string
+	SessionID      string
+	UserID         string
+	LastSeenAt     string
+	ExpiresAt      *string
+	RevokedAt      *string
+	Name           string
+	Email          string
+	Active         bool
 }
 
 func (Bearer) Handle(r *web.Request, next web.Next) *web.Response {
@@ -266,29 +276,22 @@ func (Bearer) Handle(r *web.Request, next web.Next) *web.Response {
 	if !ok || !IsUUID(id) {
 		return unauthenticated()
 	}
-	tokens, err := db.Select[accessToken](r, `select session_id, token_hash, expires_at from nevela_access_tokens where id = ?`, id)
+	rows, err := db.Select[signedInRow](r, `select t.token_hash, t.expires_at as token_expires_at, s.id as session_id, s.user_id,
+		s.last_seen_at, s.expires_at, s.revoked_at, u.name, u.email, u.active
+		from nevela_access_tokens t join nevela_sessions s on s.id = t.session_id join users u on u.id = s.user_id where t.id = ?`, id)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if len(tokens) == 0 || subtle.ConstantTimeCompare([]byte(tokens[0].TokenHash), []byte(SHA256(secret))) != 1 || !Parse(tokens[0].ExpiresAt).After(Now()) {
+	if len(rows) == 0 || subtle.ConstantTimeCompare([]byte(rows[0].TokenHash), []byte(SHA256(secret))) != 1 || !Parse(rows[0].TokenExpiresAt).After(Now()) {
 		return unauthenticated()
 	}
-	session, err := findSession(r, `id = ?`, tokens[0].SessionID)
-	if err != nil {
-		return web.Fail(err)
-	}
-	if session == nil || ended(session) != "" {
+	row := &rows[0]
+	if ended(&Session{LastSeenAt: row.LastSeenAt, ExpiresAt: row.ExpiresAt, RevokedAt: row.RevokedAt}) != "" || !row.Active {
 		return unauthenticated()
 	}
-	user, err := FindUser(r, session.UserID)
-	if err != nil {
-		return web.Fail(err)
-	}
-	if user == nil || !user.Active {
-		return unauthenticated()
-	}
+	user := &User{ID: row.UserID, Name: row.Name, Email: row.Email, Active: row.Active}
 
-	return next(r.WithContext(context.WithValue(r.Context(), signedInKey{}, &signedIn{user: user, session: session.ID})))
+	return next(r.WithContext(context.WithValue(r.Context(), signedInKey{}, &signedIn{user: user, session: row.SessionID})))
 }
 
 func unauthenticated() *web.Response {
@@ -305,13 +308,40 @@ func Current(ctx context.Context) (*User, string) {
 	return found.user, found.session
 }
 
-// Can says whether the signed-in user holds a permission.
+// Can says whether the signed-in user holds a permission. Their roles are read once a
+// request, as Access::grantsFor keeps them for the request in PHP.
 func Can(ctx context.Context, permission string) (bool, error) {
-	user, _ := Current(ctx)
-	if user == nil {
+	found, _ := ctx.Value(signedInKey{}).(*signedIn)
+	if found == nil {
 		return false, nil
 	}
-	_, grants, err := RolesOf(ctx, user)
+	if !found.loaded {
+		_, grants, err := RolesOf(ctx, found.user)
+		if err != nil {
+			return false, err
+		}
+		found.grants, found.loaded = grants, true
+	}
 
-	return Granted(grants, permission), err
+	return Granted(found.grants, permission), nil
+}
+
+// IssueToken gives a user a session and one access token that lasts as long as asked, and no
+// refresh token: a token for a script, such as the benchmark's, as `createToken` gives in PHP.
+func IssueToken(ctx context.Context, user *User, name string, lifetime time.Duration) (string, error) {
+	refresh := Random(64)
+	now := Now()
+	expires := Store(now.Add(lifetime))
+	id := NewID()
+	if _, err := db.Exec(ctx, `insert into nevela_sessions (id, user_id, token_hash, name, created_at, last_seen_at, expires_at) values (?, ?, ?, ?, ?, ?, ?)`,
+		id, user.ID, SHA256(refresh), name, Store(now), Store(now), expires); err != nil {
+		return "", err
+	}
+	tokenID, secret := NewID(), Random(40)
+	if _, err := db.Exec(ctx, `insert into nevela_access_tokens (id, session_id, token_hash, expires_at, created_at) values (?, ?, ?, ?, ?)`,
+		tokenID, id, SHA256(secret), expires, Store(now)); err != nil {
+		return "", err
+	}
+
+	return tokenID + "|" + secret, nil
 }

@@ -84,9 +84,7 @@ func StoreCategory(r *web.Request) *web.Response {
 	if _, err := db.Exec(r, `insert into categories (id, name, slug, created_at, updated_at) values (?, ?, ?, ?, ?)`, category.ID, category.Name, category.Slug, now, now); err != nil {
 		return web.Fail(err)
 	}
-	if err := nevela.Record(r, "created", categories, category.ID, category.Name); err != nil {
-		return web.Fail(err)
-	}
+	nevela.RecordAfter(r, "created", categories, category.ID, category.Name)
 
 	return web.JSON(category.JSON()).WithStatus(http.StatusCreated).WithHeader("Location", location(r, category.ID))
 }
@@ -259,9 +257,7 @@ func StoreProduct(r *web.Request) *web.Response {
 		product.ID, product.Name, product.Sku, product.Price, product.CategoryID, product.Active, product.Kind, product.DownloadURL, product.Notes, now, now); err != nil {
 		return web.Fail(err)
 	}
-	if err := nevela.Record(r, "created", products, product.ID, product.Name); err != nil {
-		return web.Fail(err)
-	}
+	nevela.RecordAfter(r, "created", products, product.ID, product.Name)
 
 	return web.JSON(product.JSON()).WithStatus(http.StatusCreated).WithHeader("Location", location(r, product.ID))
 }
@@ -366,9 +362,7 @@ func UpdateProduct(r *web.Request) *web.Response {
 			product.Name, product.Sku, product.Price, product.CategoryID, product.Active, product.Kind, product.DownloadURL, product.Notes, product.UpdatedAt, product.ID); err != nil {
 			return web.Fail(err)
 		}
-		if err := nevela.Record(r, "updated", products, product.ID, product.Name); err != nil {
-			return web.Fail(err)
-		}
+		nevela.RecordAfter(r, "updated", products, product.ID, product.Name)
 	}
 
 	return web.JSON(product.JSON())
@@ -402,9 +396,7 @@ func DestroyProduct(r *web.Request) *web.Response {
 	if _, err := db.Exec(r, `update products set deleted_at = ? where id = ?`, nevela.Store(nevela.Now()), product.ID); err != nil {
 		return web.Fail(err)
 	}
-	if err := nevela.Record(r, "deleted", products, product.ID, product.Name); err != nil {
-		return web.Fail(err)
-	}
+	nevela.RecordAfter(r, "deleted", products, product.ID, product.Name)
 
 	return web.NoContent()
 }
@@ -428,9 +420,7 @@ func Restore(r *web.Request) *web.Response {
 	if _, err := db.Exec(r, `update products set deleted_at = null where id = ?`, product.ID); err != nil {
 		return web.Fail(err)
 	}
-	if err := nevela.Record(r, "restored", resource, product.ID, product.Name); err != nil {
-		return web.Fail(err)
-	}
+	nevela.RecordAfter(r, "restored", resource, product.ID, product.Name)
 
 	return web.NoContent()
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"go.laravel.com/db"
+	"go.laravel.com/web"
 	"golang.org/x/text/width"
 )
 
@@ -69,6 +70,73 @@ func Limit(text string, limit int) string {
 	}
 
 	return strings.TrimRight(out.String(), " \t\n\r\x00\x0B") + "..."
+}
+
+// RecordAfter logs a change once the answer has been sent, as packages/laravel does: the
+// person isn't kept waiting on the log, and a log that fails doesn't fail their change.
+// Creating, deleting and restoring also ring the bell for the others who may see it.
+func RecordAfter(r *web.Request, action string, resource Resource, recordID, label string) {
+	r.Background(func(ctx context.Context) error {
+		if err := Record(ctx, action, resource, recordID, label); err != nil {
+			return err
+		}
+		if action == "created" || action == "deleted" || action == "restored" {
+			return announce(ctx, action, resource, recordID, label)
+		}
+
+		return nil
+	})
+}
+
+// mostRecipients is how many people one change rings the bell for, at most.
+const mostRecipients = 50
+
+// announce rings the bell of everyone else who may see the resource, as Announce::recordsChanged.
+func announce(ctx context.Context, action string, resource Resource, recordID, label string) error {
+	actor, _ := Current(ctx)
+	if actor == nil {
+		return nil
+	}
+	roles, err := db.Select[role](ctx, `select id, name, grants from nevela_roles`)
+	if err != nil {
+		return err
+	}
+	ids := []any{}
+	marks := []string{}
+	for _, row := range roles {
+		var grants []string
+		if json.Unmarshal([]byte(row.Grants), &grants) == nil && Granted(grants, resource.Table+".view") {
+			ids = append(ids, row.ID)
+			marks = append(marks, "?")
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	type person struct{ ID string }
+	people, err := db.Select[person](ctx, `select distinct u.id from users u join nevela_role_user ru on ru.user_id = u.id
+		where ru.role_id in (`+strings.Join(marks, ", ")+`) and u.active = ? and u.id <> ? limit ?`, append(ids, true, actor.ID, mostRecipients)...)
+	if err != nil || len(people) == 0 {
+		return err
+	}
+	article := "a"
+	if strings.ContainsAny(strings.ToLower(resource.Label[:1]), "aeiou") {
+		article = "an"
+	}
+	message := actor.Name + " " + action + " " + article + " " + strings.ToLower(resource.Label)
+	if title := Limit(strings.TrimSpace(tags.ReplaceAllString(label, "")), 80); title != "" {
+		message += ": " + title
+	}
+	link, _ := activityURL(resource, action, recordID, true).(string)
+	now := Store(Now())
+	for _, p := range people {
+		if _, err := db.Exec(ctx, `insert into nevela_notifications (id, user_id, kind, message, url, created_at) values (?, ?, ?, ?, ?, ?)`,
+			NewID(), p.ID, "record."+action, message, link, now); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 type line struct {

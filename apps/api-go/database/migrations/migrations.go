@@ -17,6 +17,35 @@ var All = []db.Migration{
 	{Name: "2026_12_03_000002_create_catalog", Run: createCatalog},
 	{Name: "2026_12_03_000003_create_activity", Run: createActivity},
 	{Name: "2026_12_03_000004_create_cache", Run: cache.CreateTables},
+	{Name: "2026_12_03_000005_create_security_and_bell", Run: createSecurityAndBell},
+}
+
+// Catalog is the migration that makes the prototype's products and categories. An app with
+// products of its own, such as the benchmark's, runs every migration but this one.
+const Catalog = "2026_12_03_000002_create_catalog"
+
+func createSecurityAndBell(ctx context.Context) error {
+	// Addresses refused on every request (nevela/shield.go).
+	if err := schema.Create(ctx, "nevela_blocked_addresses", func(table *schema.Blueprint) {
+		table.UUID("id").Primary()
+		table.String("address").Index()
+		table.String("reason")
+		table.String("blocked_at")
+		table.String("expires_at").Nullable()
+	}); err != nil {
+		return err
+	}
+
+	// The bell: what each person is told of others' changes.
+	return schema.Create(ctx, "nevela_notifications", func(table *schema.Blueprint) {
+		table.UUID("id").Primary()
+		table.UUID("user_id").Index()
+		table.String("kind")
+		table.Text("message")
+		table.String("url").Nullable()
+		table.String("created_at")
+		table.String("read_at").Nullable()
+	})
 }
 
 func timestamps(table *schema.Blueprint) {
