@@ -108,7 +108,7 @@ nevela resource Product --fields="name:string, price:money, kind:enum(stock|digi
 | `--owner=` | The string field that holds whose record it is, by email: `--owner=email`. Each person sees only their own records, and those who may edit the resource see all. See [Which records each person sees](/guides/policies/#which-records-each-person-sees). |
 | `--unique=` | Fields whose values go together once only, separated by commas: `--unique=student,course` is one enrolment for each student and course. Give it again for another set. See [Many-to-many](/guides/relationships/#many-to-many). |
 | `--icon=` | A Lucide icon name for the dashboard sidebar, one the dashboard knows: see [the descriptor's `icon`](/concepts/descriptor/). |
-| `--group=` | The sidebar heading to put the resource under. |
+| `--group=` | The sidebar entry to fold the resource under, with the others in its group. |
 | `--id=int` | Give the resource the numbered ids of `$table->id()`. Without it, ids are UUIDs. |
 | `--force` | Replace the descriptor if the resource already exists. |
 | `--no-migrate` | Don't create the table yet. Run `nevela migrate` when you are ready. |
@@ -190,7 +190,7 @@ nevela adopt posts
 | `table` | The table to adopt. It needs an `id` (integers or UUIDs), `created_at` and `updated_at`. |
 | `--name=` | The resource's name, when it isn't the table's own (`posts` is `Post`). |
 | `--icon=` | A Lucide icon name for the dashboard sidebar, one the dashboard knows: see [the descriptor's `icon`](/concepts/descriptor/). |
-| `--group=` | The sidebar heading to put the resource under. |
+| `--group=` | The sidebar entry to fold the resource under, with the others in its group. |
 | `--yes` | Write it without asking. |
 | `--force` | Read the table again and replace the descriptor it already has. |
 

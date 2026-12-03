@@ -32,7 +32,7 @@ Opening a notification marks it read and goes where it points. **Mark all read**
 What you did yourself isn't in your bell. It is in the activity log: who created, changed, deleted, restored or removed for good which records, everyone's changes and your own.
 
 - **Recent activity**, on the dashboard's home page, shows the latest eight.
-- **Activity**, under Manage in the sidebar, has all of it, newest first, by resource and by what was done.
+- **Activity**, under Manage → Security in the sidebar, has all of it, newest first, by resource and by what was done.
 
 The same thing done to many records by one person within two minutes is one line: deleting a selection, importing a file or adding several at once reads "You deleted 20 products", not twenty lines. Every way of changing a record is counted: the dashboard, an import, an action, and your own code, as long as someone is signed in. Seeding, the scheduler and visitors to the site leave no activity.
 

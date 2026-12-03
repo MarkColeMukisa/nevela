@@ -8,6 +8,16 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+_A tidier sidebar, with a search for every page_
+
+### Changed
+
+- The dashboard's sidebar folds related pages together, so it fits without scrolling as an app grows. Each resource `group` is one entry that opens to its resources (a group of one stays a single page). Under Manage, Users, Roles and Deleted accounts fold under **People**, and Activity and Blocked addresses under **Security**. A folder opens by itself on one of its pages; with the sidebar folded to icons, it opens as a menu beside it.
+
+### Added
+
+- **Search or jump to…** at the top of the sidebar, and Ctrl K (⌘K on a Mac) anywhere in the dashboard: every page in the sidebar, folded or not, saved views and the account's pages, by name.
+
 ## [0.46.0] - 2026-12-03
 
 _Every sign-in scored for risk, and the person told of a risky one_

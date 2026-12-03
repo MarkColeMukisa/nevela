@@ -18,7 +18,7 @@ The only administrator can't close their own account: nobody would be left to re
 
 ## The Deleted accounts page
 
-**Deleted accounts**, under Manage in the sidebar, for anyone whose roles include `users.delete`. It lists each closed account with its roles, when it was closed, and by whom: "by themselves", or the name of whoever deleted it.
+**Deleted accounts**, under Manage → People in the sidebar, for anyone whose roles include `users.delete`. It lists each closed account with its roles, when it was closed, and by whom: "by themselves", or the name of whoever deleted it.
 
 | | |
 |---|---|
