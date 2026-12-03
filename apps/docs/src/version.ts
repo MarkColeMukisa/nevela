@@ -13,11 +13,11 @@ export const RELEASE_URL = "/reference/changelog/";
  * the version beside it can never disagree with the version in package.json. Both the
  * hero pill and the site banner read it.
  */
-export const RELEASE_HEADLINE = "A tidier sidebar, with a search for every page";
+export const RELEASE_HEADLINE = "Signing out goes straight to the sign-in page";
 
 /** The banner across the top of every page. Points at what the release added. */
 export const RELEASE_BANNER = {
-  text: "New: the dashboard sidebar folds related pages together, and Ctrl K finds any page by name.",
-  href: "/guides/web-app/#the-sidebar-and-search",
-  label: "The sidebar",
+  text: "Fixed: signing out of the dashboard no longer flashes \"Not found\" first.",
+  href: "/reference/changelog/",
+  label: "What changed",
 };

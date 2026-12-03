@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.47.1] - 2026-12-03
+
+_Signing out goes straight to the sign-in page_
+
 ### Fixed
 
 - Signing out of the dashboard no longer shows "Not found" for a moment first ([#174](https://github.com/MarkColeMukisa/nevela/issues/174)). The account menu, the sign-out button and the inactivity sign-out now go through the auth route (`DELETE /api/auth/token`) instead of the `signOutAction` server action, whose cookie change redrew the page with no one signed in. `signOutAction` stays for apps that call it.
@@ -1158,7 +1162,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.47.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.47.1...HEAD
+[0.47.1]: https://github.com/MarkColeMukisa/nevela/compare/v0.47.0...v0.47.1
 [0.47.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.46.0...v0.47.0
 [0.46.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.2...v0.46.0
 [0.45.2]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.1...v0.45.2
