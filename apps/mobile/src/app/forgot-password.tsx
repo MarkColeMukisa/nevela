@@ -18,9 +18,10 @@ import { spacing } from "@/lib/theme";
  */
 export default function ForgotPassword() {
   const auth = useAuth();
-  const params = useLocalSearchParams<{ email?: string }>();
+  // `sent` is "1" when a code is already on its way, as after "That wasn't me" (not-me.tsx).
+  const params = useLocalSearchParams<{ email?: string; sent?: string }>();
   const [email, setEmail] = useState(typeof params.email === "string" ? params.email : "");
-  const [sent, setSent] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(params.sent === "1" && typeof params.email === "string" && params.email !== "" ? params.email : null);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);

@@ -165,6 +165,16 @@ interface DeviceRow {
   current: boolean;
 }
 
+/** A sign-in someone was told about (Security\SignIns on the server). */
+export interface SignInAlert {
+  at: string;
+  device: string;
+  address: string | null;
+  country: string | null;
+  ended: boolean;
+  answered: boolean;
+}
+
 export interface SessionUser {
   id: string;
   name: string | null;
@@ -208,6 +218,10 @@ export const authClient = {
   requestPasswordReset: ({ email }: { email: string; redirectTo?: string }) => post("password/forgot", { email }),
   resetPassword: ({ newPassword, token }: { newPassword: string; token: string }) => post("password/reset", { newPassword, token }),
   changePassword: (input: { currentPassword: string; newPassword: string; revokeOtherSessions?: boolean }) => post("password", input),
+
+  /** "That wasn't me": the risky sign-in a link is about, and ending it. */
+  signInAlert: (token: string) => post<{ signIn: SignInAlert }>("sign-ins/alert", { token }),
+  notMe: (token: string) => post<{ ended: true; sent: "link" | "code"; email: string; signIn: SignInAlert }>("sign-ins/not-me", { token }),
 
   /** `avatar` is the key of a picture uploaded with uploadAvatar(), or null to remove it. */
   updateUser: (input: { name?: string; avatar?: string | null }) => call<{ user: SessionUser }>("PATCH", "me", input),

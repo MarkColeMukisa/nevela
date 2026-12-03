@@ -963,6 +963,13 @@ async function main() {
         fs.appendFileSync(file, '\n# Changing who can sign in (people, roles) asks for the password again, once every few minutes.\nNEVELA_CONFIRM_ACCESS=true\n');
       }
     }
+    // A risky sign-in is told to its owner, with a "That wasn't me" link: on for every new app.
+    // An app made before records the scores only, until it turns this on.
+    for (const file of [env, `${env}.example`]) {
+      if (fs.existsSync(file) && !/^NEVELA_SUSPICIOUS_SIGN_INS=/m.test(fs.readFileSync(file, 'utf8'))) {
+        fs.appendFileSync(file, "\n# A sign-in from a new device and network, or after wrong passwords, is emailed and pushed to its owner with a \"That wasn't me\" link.\nNEVELA_SUSPICIOUS_SIGN_INS=on\n");
+      }
+    }
     // The staff's admin app beside the site: links to dashboard pages go there, and its sign-in links come back to it.
     if (hasSite && hasAdmin) {
       for (const file of [env, `${env}.example`]) {

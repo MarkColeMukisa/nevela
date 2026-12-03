@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Nevela\Laravel\Auth\AuthMail;
 use Nevela\Laravel\Security\SignIns;
 use Tests\TestCase;
 
@@ -160,6 +161,105 @@ class SignInsTest extends TestCase
         DB::table(SignIns::TABLE)->update(['created_at' => now()->subDays(181)]);
 
         $this->assertSame(1, SignIns::prune());
+    }
+
+    /** A sign-in from a new device on a new network (medium), in "on" mode, and the link it was told with. */
+    private function toldOfOne(): string
+    {
+        config(['nevela.security.suspicious.mode' => 'on']);
+        AuthMail::$outbox = [];
+        $this->user();
+        $this->signIn(self::CHROME_WINDOWS)->assertCreated();
+        $this->assertSame([], AuthMail::$outbox, 'a first sign-in is low: nobody is told');
+        $this->signIn(self::SAFARI_IPHONE, '198.51.100.20')->assertCreated();
+
+        $mail = collect(AuthMail::$outbox)->firstWhere('subject', 'A new sign-in to your '.AuthMail::app().' account');
+        $this->assertNotNull($mail);
+        $this->assertSame('ada@example.com', $mail['email']);
+        $this->assertStringContainsString('Safari on iOS, from 198.51.100.20', $mail['lines'][0]);
+        $this->assertSame("That wasn't me", $mail['action'][0]);
+        parse_str((string) parse_url($mail['action'][1], PHP_URL_QUERY), $query);
+        $this->assertSame('/not-me', parse_url($mail['action'][1], PHP_URL_PATH));
+
+        return (string) $query['token'];
+    }
+
+    public function test_on_a_medium_sign_in_is_emailed_and_put_in_the_bell_with_a_that_wasnt_me_link(): void
+    {
+        $token = $this->toldOfOne();
+
+        $notice = DB::table('nevela_notifications')->where('kind', 'account.sign-in')->first();
+        $this->assertNotNull($notice);
+        $this->assertSame('A new sign-in from Safari on iOS', $notice->title);
+        $this->assertSame('/not-me?token='.$token, $notice->url);
+        $this->assertSame('warning', $notice->tone);
+        $row = $this->latest();
+        $this->assertSame(hash('sha256', $token), DB::table(SignIns::TABLE)->where('id', $row->id)->value('answer_hash'));
+    }
+
+    public function test_monitor_mode_and_low_sign_ins_tell_nobody(): void
+    {
+        AuthMail::$outbox = [];
+        $this->user();
+        $this->signIn(self::CHROME_WINDOWS)->assertCreated();
+        $this->signIn(self::SAFARI_IPHONE, '198.51.100.20')->assertCreated(); // medium, but only monitored
+
+        $this->assertSame([], AuthMail::$outbox);
+        $this->assertSame(0, DB::table('nevela_notifications')->where('kind', 'account.sign-in')->count());
+    }
+
+    public function test_that_wasnt_me_ends_that_sign_in_and_emails_a_way_to_a_new_password_once(): void
+    {
+        $token = $this->toldOfOne();
+        $session = $this->latest()->session_id;
+
+        $this->postJson('/api/auth/sign-ins/alert', ['token' => $token])->assertOk()
+            ->assertJsonPath('signIn.device', 'Safari on iOS')->assertJsonPath('signIn.address', '198.51.100.20')
+            ->assertJsonPath('signIn.ended', false)->assertJsonPath('signIn.answered', false);
+
+        AuthMail::$outbox = [];
+        $this->postJson('/api/auth/sign-ins/not-me', ['token' => $token])->assertOk()
+            ->assertJsonPath('ended', true)->assertJsonPath('sent', 'link')->assertJsonPath('email', 'a***@example.com')
+            ->assertJsonPath('signIn.ended', true)->assertJsonPath('signIn.answered', true);
+        $this->assertNotNull(DB::table('nevela_sessions')->where('id', $session)->value('revoked_at'));
+        // A way to choose a new password, to the account's own address: never handed to whoever pressed it.
+        $this->assertCount(1, AuthMail::$outbox);
+        $this->assertSame('ada@example.com', AuthMail::$outbox[0]['email']);
+        $this->assertStringContainsString('/reset-password?token=', AuthMail::$outbox[0]['action'][1]);
+
+        // Again: nothing more is sent.
+        $this->postJson('/api/auth/sign-ins/not-me', ['token' => $token])->assertOk();
+        $this->assertCount(1, AuthMail::$outbox);
+    }
+
+    public function test_the_phone_asks_for_a_code_rather_than_a_link(): void
+    {
+        $token = $this->toldOfOne();
+        AuthMail::$outbox = [];
+        $this->postJson('/api/auth/sign-ins/not-me', ['token' => $token, 'method' => 'code'])->assertOk()->assertJsonPath('sent', 'code');
+
+        $this->assertNull(AuthMail::$outbox[0]['action']);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', (string) AuthMail::$outbox[0]['secret']);
+    }
+
+    public function test_a_wrong_or_old_link_opens_nothing(): void
+    {
+        $token = $this->toldOfOne();
+        $this->postJson('/api/auth/sign-ins/alert', ['token' => 'not-the-token'])->assertNotFound()->assertJsonPath('code', 'INVALID_TOKEN');
+        $this->postJson('/api/auth/sign-ins/not-me', ['token' => 'not-the-token'])->assertNotFound();
+
+        DB::table(SignIns::TABLE)->update(['created_at' => now()->subDays(SignIns::ANSWER_DAYS + 1)]);
+        $this->postJson('/api/auth/sign-ins/not-me', ['token' => $token])->assertNotFound();
+    }
+
+    public function test_one_person_is_told_at_most_five_times_an_hour(): void
+    {
+        $this->toldOfOne();
+        foreach (range(1, 8) as $n) {
+            $this->signIn('curl/8.11.0', "198.51.100.{$n}0")->assertCreated();
+        }
+
+        $this->assertSame(SignIns::TELLS_PER_HOUR, DB::table(SignIns::TABLE)->whereNotNull('told_at')->count());
     }
 
     public function test_devices_are_named_by_family(): void

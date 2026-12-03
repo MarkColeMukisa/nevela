@@ -133,7 +133,17 @@ Every sign-in that gets in is scored for how risky it looks, by every method: a 
 
 From 30 a sign-in is **medium**, from 60 **high**, and below that **low**. A new device on a new network is medium; add a few wrong passwords first and it is high. An account's first sign-in has nothing to compare with, so it is never new anywhere.
 
-For now Nevela only **records** the scores (`monitor`): nobody is told and nobody is stopped. See them on the server:
+With `on`, a medium or high sign-in is **told** to the person: an email, and a notice in the bell (and a push, where the phone app has them on), naming the browser, system, address and country, with a **That wasn't me** button. New apps start with `on`; an app made before keeps `monitor`, which records the scores and tells nobody. Nobody is stopped either way.
+
+**That wasn't me** opens `/not-me` on the web, or the same screen in the phone app. It shows the sign-in, and pressing the button:
+
+- ends that sign-in's session at once;
+- emails the account a way to choose a new password: a link from the web, a code from the phone app. Choosing one signs out every device;
+- tells the person's other devices, in the bell.
+
+It never changes the password itself, nor lets you choose one on the page: whoever got in sees the same notice in the bell, so the new password goes only to the email. A second press ends nothing more and sends nothing more. The button works for 7 days. At most 5 sign-ins an hour are told to one person, so a flood of sign-ins can't flood their inbox; every one is still recorded.
+
+See the scores on the server:
 
 ```sh
 php nevela security sign-ins                 # the last 7 days
@@ -145,7 +155,7 @@ Each is kept with its method, device, address, country where Cloudflare in front
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `NEVELA_SUSPICIOUS_SIGN_INS` | `monitor` | `monitor` records every sign-in's score; `off` records nothing. |
+| `NEVELA_SUSPICIOUS_SIGN_INS` | `monitor` (`on` in new apps) | `on` records every sign-in's score and tells the person of a medium or high one; `monitor` records only; `off` records nothing. |
 | `NEVELA_SIGN_INS_KEEP_DAYS` | `180` | How long sign-ins are kept. |
 
 Where a medium or high sign-in starts is set in `config/nevela.php` (`security.suspicious.medium_from`, 30, and `high_from`, 60).
