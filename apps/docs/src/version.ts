@@ -13,11 +13,11 @@ export const RELEASE_URL = "/reference/changelog/";
  * the version beside it can never disagree with the version in package.json. Both the
  * hero pill and the site banner read it.
  */
-export const RELEASE_HEADLINE = "Bun first in the docs and installer, and the rally on the home page";
+export const RELEASE_HEADLINE = "Writes do less after the answer: the sealed log in fewer trips";
 
 /** The banner across the top of every page. Points at what the release added. */
 export const RELEASE_BANNER = {
-  text: "New: the speed rally, Nevela against Rust, Bun, Grit, Next.js and Laravel, with every number and what held each app back. And the nevela command installs with Bun: bun add -g create-nevela.",
-  href: "/benchmarks/",
-  label: "Benchmarks",
+  text: "New: writes take fewer trips to the database after the answer, and the Benchmarks page has the new race and what each piece of a write costs.",
+  href: "/benchmarks/#where-nevela-loses-and-why",
+  label: "Where Nevela loses",
 };

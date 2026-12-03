@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.45.2] - 2026-12-03
+
+_Writes do less after the answer: the sealed log in fewer trips_
+
 ### Changed
 
 - Writes do less after the answer is sent (the speed rally's first step). On Postgres, the sealed activity log takes four trips to the database instead of six, counting the transaction's start and commit: the newest entry and whether it starts a new line are read together under the chain's lock, and the entry and the chain's head are written in one statement. The hash is still made in PHP, so the key never reaches the database. And the bell stops asking as soon as it finds nobody else to tell: one query fewer for a create nobody else may see. Measured on one create in the benchmark app: 7 queries after the answer down to 4, and the time spent there down by about a third. The benchmark app has one user, so the bell's saving there is the smallest case: telling each other person still costs a few trips each. In two full races with the fix, writes came out about 6 to 8% closer to hand-written Laravel with Sanctum than before it (0.48× to 0.50 and 0.53× on Octane, 0.56× to 0.58 and 0.60× on PHP-FPM), which is no more than the noise between races. The [Benchmarks](apps/docs/src/content/docs/benchmarks.mdx) page and its charts have the new race, and what the pieces of a write cost.
@@ -1128,7 +1132,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.1...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.2...HEAD
+[0.45.2]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.1...v0.45.2
 [0.45.1]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.0...v0.45.1
 [0.45.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.44.0...v0.45.0
 [0.44.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.43.0...v0.44.0
