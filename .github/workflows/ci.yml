@@ -701,6 +701,8 @@ jobs:
           # Changing who can sign in asks the admin to confirm it's them first (NEVELA_CONFIRM_ACCESS, on in
           # a new app): a 428 with a challenge, the password again, and then not again for a few minutes.
           grep -q '^NEVELA_CONFIRM_ACCESS=true' .env
+          # A risky sign-in is told to its owner (NEVELA_SUSPICIOUS_SIGN_INS, on in a new app).
+          grep -q '^NEVELA_SUSPICIOUS_SIGN_INS=on' .env
           test "$(as_admin POST _nevela/users "$person")" = 428
           grep -q '"code":"CONFIRMATION_REQUIRED"' account.json
           if grep -q 'Closing Soon' <(curl -s "http://127.0.0.1:8000/api/_nevela/users?q=closing" -H 'Accept: application/json' -H "Authorization: Bearer $admin"); then echo "made before it was confirmed"; exit 1; fi

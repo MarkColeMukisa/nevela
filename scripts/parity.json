@@ -20,6 +20,8 @@
     "POST auth/email/verify": "both",
     "POST auth/password/forgot": "both",
     "POST auth/password/reset": "both",
+    "POST auth/sign-ins/alert": "both",
+    "POST auth/sign-ins/not-me": "both",
     "GET auth/me": "both",
     "PATCH auth/me": "both",
     "PUT auth/avatar": "both",
