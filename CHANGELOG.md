@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-03
+
+_A risky sign-in asked for a code from the account's email_
+
 ### Added
 
 - A code for a high-risk sign-in (step 13, part 3). With `NEVELA_SUSPICIOUS_SIGN_INS=on`, a high sign-in isn't let in straight away: a 6-digit code goes to the account's email, and the web and the phone ask for it on their second-step screen (**Is this you?**), whether or not the account has two-factor on. Nobody is locked out. The email names where the sign-in comes from and, after a password, says to choose a new one if it wasn't them. A sign-in that began with an emailed code or link isn't asked for another, and one that gives its code isn't told about again. Until the code comes, its device and network don't count as known; `php nevela security sign-ins` shows a **Code** column. The API answers it as a second step with `"reason": "risk"`, from every sign-in route; `POST auth/passkey`, which only ever signed in before, can now answer `200` with a challenge too. A new column: run `php nevela migrate`. [A code for a high-risk sign-in](apps/docs/src/content/docs/guides/security.md#a-code-for-a-high-risk-sign-in) in the docs.
@@ -1166,7 +1170,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.47.1...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.48.0...HEAD
+[0.48.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.47.1...v0.48.0
 [0.47.1]: https://github.com/MarkColeMukisa/nevela/compare/v0.47.0...v0.47.1
 [0.47.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.46.0...v0.47.0
 [0.46.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.2...v0.46.0

@@ -13,11 +13,11 @@ export const RELEASE_URL = "/reference/changelog/";
  * the version beside it can never disagree with the version in package.json. Both the
  * hero pill and the site banner read it.
  */
-export const RELEASE_HEADLINE = "Signing out goes straight to the sign-in page";
+export const RELEASE_HEADLINE = "A risky sign-in asked for a code from the account's email";
 
 /** The banner across the top of every page. Points at what the release added. */
 export const RELEASE_BANNER = {
-  text: "Fixed: signing out of the dashboard no longer flashes \"Not found\" first.",
-  href: "/reference/changelog/",
-  label: "What changed",
+  text: "New: a high-risk sign-in has to enter a code emailed to the account before it gets in.",
+  href: "/guides/security/#a-code-for-a-high-risk-sign-in",
+  label: "Risky sign-ins",
 };
