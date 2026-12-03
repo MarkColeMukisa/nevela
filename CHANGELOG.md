@@ -8,11 +8,13 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
-_Every sign-in scored for how risky it looks, and the person told of a risky one_
+## [0.46.0] - 2026-12-03
+
+_Every sign-in scored for risk, and the person told of a risky one_
 
 ### Added
 
-- Suspicious sign-ins, recorded (step 13, part 1). Every sign-in, by every method, is scored before its session starts: a device or a network the account has never used, recent wrong passwords for it, an address trying many accounts, a script rather than a browser. Medium from 30, high from 60. For now the scores are only recorded (`NEVELA_SUSPICIOUS_SIGN_INS=monitor`, the default; `off` records nothing), and `php nevela security sign-ins` lists them. Telling the person, and a second step for a high one, come next. [Suspicious sign-ins](apps/docs/src/content/docs/guides/security.md#suspicious-sign-ins) in the docs. A new table: run `php nevela migrate`.
+- Suspicious sign-ins, recorded (step 13, part 1). Every sign-in, by every method, is scored before its session starts: a device or a network the account has never used, recent wrong passwords for it, an address trying many accounts, a script rather than a browser. Medium from 30, high from 60. `NEVELA_SUSPICIOUS_SIGN_INS=monitor`, the default, only records the scores (`off` records nothing), and `php nevela security sign-ins` lists them. A second step for a high one comes next. [Suspicious sign-ins](apps/docs/src/content/docs/guides/security.md#suspicious-sign-ins) in the docs. A new table: run `php nevela migrate`.
 - A risky sign-in, told (step 13, part 2). With `NEVELA_SUSPICIOUS_SIGN_INS=on`, a medium or high sign-in is emailed to the person and put in their bell, with a **That wasn't me** button (`/not-me` on the web, the same screen in the phone app). Pressing it ends that sign-in's session and emails a way to choose a new password; it never sets one on the page, since whoever got in sees the bell too. At most 5 told an hour per person; the button works for 7 days. New apps start with `on`; existing apps keep `monitor` until they set it. Two new routes, `POST auth/sign-ins/alert` and `POST auth/sign-ins/not-me`. [Suspicious sign-ins](apps/docs/src/content/docs/guides/security.md#suspicious-sign-ins) in the docs.
 - Nevela's sign-in fires Laravel's `Login` and `Failed` events on the `sanctum` guard, so listeners and packages that wait for them hear every sign-in. `Failed` carries the email only.
 
@@ -1140,7 +1142,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.2...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.46.0...HEAD
+[0.46.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.2...v0.46.0
 [0.45.2]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.1...v0.45.2
 [0.45.1]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.0...v0.45.1
 [0.45.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.44.0...v0.45.0

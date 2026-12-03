@@ -13,11 +13,11 @@ export const RELEASE_URL = "/reference/changelog/";
  * the version beside it can never disagree with the version in package.json. Both the
  * hero pill and the site banner read it.
  */
-export const RELEASE_HEADLINE = "Writes do less after the answer: the sealed log in fewer trips";
+export const RELEASE_HEADLINE = "Every sign-in scored for risk, and the person told of a risky one";
 
 /** The banner across the top of every page. Points at what the release added. */
 export const RELEASE_BANNER = {
-  text: "New: writes take fewer trips to the database after the answer, and the Benchmarks page has the new race and what each piece of a write costs.",
-  href: "/benchmarks/#where-nevela-loses-and-why",
-  label: "Where Nevela loses",
+  text: "New: every sign-in is scored for how risky it looks, and a risky one is emailed to the person with a \"That wasn't me\" button.",
+  href: "/guides/security/#suspicious-sign-ins",
+  label: "Suspicious sign-ins",
 };
