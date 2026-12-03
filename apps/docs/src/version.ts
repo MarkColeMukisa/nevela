@@ -13,11 +13,11 @@ export const RELEASE_URL = "/reference/changelog/";
  * the version beside it can never disagree with the version in package.json. Both the
  * hero pill and the site banner read it.
  */
-export const RELEASE_HEADLINE = "Every sign-in scored for risk, and the person told of a risky one";
+export const RELEASE_HEADLINE = "A tidier sidebar, with a search for every page";
 
 /** The banner across the top of every page. Points at what the release added. */
 export const RELEASE_BANNER = {
-  text: "New: every sign-in is scored for how risky it looks, and a risky one is emailed to the person with a \"That wasn't me\" button.",
-  href: "/guides/security/#suspicious-sign-ins",
-  label: "Suspicious sign-ins",
+  text: "New: the dashboard sidebar folds related pages together, and Ctrl K finds any page by name.",
+  href: "/guides/web-app/#the-sidebar-and-search",
+  label: "The sidebar",
 };

@@ -8,6 +8,8 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-03
+
 _A tidier sidebar, with a search for every page_
 
 ### Changed
@@ -1152,7 +1154,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.46.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.47.0...HEAD
+[0.47.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.46.0...v0.47.0
 [0.46.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.2...v0.46.0
 [0.45.2]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.1...v0.45.2
 [0.45.1]: https://github.com/MarkColeMukisa/nevela/compare/v0.45.0...v0.45.1

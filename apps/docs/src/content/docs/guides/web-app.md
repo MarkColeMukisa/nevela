@@ -40,6 +40,16 @@ Running `nevela:resource` or `nevela:generate` in `apps/api` writes into this ap
 
 Do not edit fields in the `.resource.ts` file. Change the JSON descriptor in the Laravel app and regenerate, so both sides stay the same.
 
+## The sidebar and search
+
+The sidebar folds related pages together, so it fits on the screen as an app grows:
+
+- Resources with no `group` get a line each. Each group is one entry that opens to its resources; a group of one stays a single line. Set a resource's group with `--group=` when you make it, or `group` in its descriptor.
+- Under **Manage**: Account, **People** (Users, Roles, Deleted accounts), **Security** (Activity, Blocked addresses), Trash and API. Each person sees only the pages their roles allow, and a folder with one page left is just that page.
+- A folder opens by itself when you're on one of its pages. With the sidebar folded to icons, a folder's icon opens a menu beside it.
+
+**Search or jump to…** at the top, or Ctrl K (⌘K on a Mac) anywhere in the dashboard, finds any page by name, folded or not, along with saved views and your account's pages.
+
 ## Three ways to add records
 
 Every resource's list has them side by side, for anyone allowed to create:
