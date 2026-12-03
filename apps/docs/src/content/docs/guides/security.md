@@ -133,7 +133,18 @@ Every sign-in that gets in is scored for how risky it looks, by every method: a 
 
 From 30 a sign-in is **medium**, from 60 **high**, and below that **low**. A new device on a new network is medium; add a few wrong passwords first and it is high. An account's first sign-in has nothing to compare with, so it is never new anywhere.
 
-With `on`, a medium or high sign-in is **told** to the person: an email, and a notice in the bell (and a push, where the phone app has them on), naming the browser, system, address and country, with a **That wasn't me** button. New apps start with `on`; an app made before keeps `monitor`, which records the scores and tells nobody. Nobody is stopped either way.
+With `on`, a medium or high sign-in is **told** to the person: an email, and a notice in the bell (and a push, where the phone app has them on), naming the browser, system, address and country, with a **That wasn't me** button. A high one is also **asked for a code** first (below). New apps start with `on`; an app made before keeps `monitor`, which records the scores and tells and stops nobody.
+
+### A code for a high-risk sign-in
+
+With `on`, a high sign-in isn't let in straight away. The account's email gets a 6-digit code, and the sign-in waits for it on the same screen as a second step: **Is this you?** on the web and in the phone app. This happens whether or not the account has two-factor on, so whoever has the password, or the Google or GitHub account, or the passkey, still needs the mailbox. Nobody is locked out: the owner enters the code and carries on.
+
+- The email says where the sign-in comes from and is the warning too: after a password, it tells the owner to choose a new one if it wasn't them. A sign-in that gave its code isn't told again.
+- A sign-in that began with an emailed code or link has already shown it can read the mailbox, so it isn't asked for another. An account with two-factor on is asked for its own second step, as always.
+- The code lasts 10 minutes and takes 5 tries, and at most 6 codes an hour go to one account, as with any second step. It can be sent again from the screen, even where two-factor by email is switched off.
+- Until the code comes, the sign-in is kept as asked and its device and network don't count as known. In `php nevela security sign-ins` the **Code** column says `given` or `not given`.
+
+The API answers such a sign-in like a second step, with `"reason": "risk"`, `"methods": ["email"]`, and `"sent"` saying whether the code went. It is finished with `POST /auth/two-factor/verify` and the `email` method, and sent again with `POST /auth/two-factor/send`.
 
 **That wasn't me** opens `/not-me` on the web, or the same screen in the phone app. It shows the sign-in, and pressing the button:
 
@@ -155,7 +166,7 @@ Each is kept with its method, device, address, country where Cloudflare in front
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `NEVELA_SUSPICIOUS_SIGN_INS` | `monitor` (`on` in new apps) | `on` records every sign-in's score and tells the person of a medium or high one; `monitor` records only; `off` records nothing. |
+| `NEVELA_SUSPICIOUS_SIGN_INS` | `monitor` (`on` in new apps) | `on` records every sign-in's score, tells the person of a medium or high one, and asks a high one for an emailed code; `monitor` records only; `off` records nothing. |
 | `NEVELA_SIGN_INS_KEEP_DAYS` | `180` | How long sign-ins are kept. |
 
 Where a medium or high sign-in starts is set in `config/nevela.php` (`security.suspicious.medium_from`, 30, and `high_from`, 60).

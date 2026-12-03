@@ -14,19 +14,21 @@ interface Props {
   methods: { authenticator: boolean; email: boolean };
   /** Whether the account has backup codes left to use. */
   backup?: boolean;
+  /** Whether the emailed code has already gone, as it has for a sign-in that looked high-risk. */
+  sent?: boolean;
   next: string;
 }
 
 const LABELS: Record<Method, string> = { authenticator: "Authenticator app", email: "Email code", backup: "Backup code" };
 
-/** The second step of a password sign-in: an authenticator code, an emailed code, or a backup code. */
-export function TwoFactorForm({ methods, backup = true, next }: Props) {
+/** The second step of a sign-in: an authenticator code, an emailed code, or a backup code. */
+export function TwoFactorForm({ methods, backup = true, sent: alreadySent = false, next }: Props) {
   const available: Method[] = [...(methods.authenticator ? (["authenticator"] as const) : []), ...(methods.email ? (["email"] as const) : []), ...(backup ? (["backup"] as const) : [])];
   const [method, setMethod] = useState<Method>(available[0]!);
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(alreadySent);
 
   const choose = (item: Method) => {
     setMethod(item);

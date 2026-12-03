@@ -14,8 +14,9 @@ use Nevela\Laravel\Security\SignIns;
 use Tests\TestCase;
 
 /**
- * Suspicious sign-ins (step 13, part 1): every sign-in is scored and kept, nobody is told or
- * stopped yet, and Laravel's Login and Failed events fire.
+ * Suspicious sign-ins (step 13): every sign-in is scored and kept, and Laravel's Login and Failed
+ * events fire (part 1); in "on" mode a medium or high one is told (part 2), and a high one is
+ * asked for an emailed code before it is let in (part 3).
  */
 class SignInsTest extends TestCase
 {
@@ -255,11 +256,128 @@ class SignInsTest extends TestCase
     public function test_one_person_is_told_at_most_five_times_an_hour(): void
     {
         $this->toldOfOne();
+        // Medium only: a high one is asked for a code rather than let in and told.
+        config(['nevela.security.suspicious.high_from' => 101]);
         foreach (range(1, 8) as $n) {
             $this->signIn('curl/8.11.0', "198.51.100.{$n}0")->assertCreated();
         }
 
         $this->assertSame(SignIns::TELLS_PER_HOUR, DB::table(SignIns::TABLE)->whereNotNull('told_at')->count());
+    }
+
+    /** In "on" mode: a known device first, then three wrong passwords and a script elsewhere, which is high. */
+    private function askedForACode(): \Illuminate\Testing\TestResponse
+    {
+        config(['nevela.security.suspicious.mode' => 'on']);
+        $this->user();
+        $this->signIn(self::CHROME_WINDOWS)->assertCreated();
+        foreach (range(1, 3) as $ignored) {
+            $this->signIn('curl/8.11.0', '198.51.100.20', password: 'wrong guess')->assertStatus(401);
+        }
+        AuthMail::$outbox = [];
+
+        return $this->signIn('curl/8.11.0', '198.51.100.20');
+    }
+
+    private function riskCode(): string
+    {
+        $mail = collect(AuthMail::$outbox)->firstWhere('subject', 'Is this you signing in to '.AuthMail::app().'?');
+        $this->assertNotNull($mail, 'the code was emailed');
+
+        return (string) $mail['secret'];
+    }
+
+    public function test_on_a_high_sign_in_is_asked_for_an_emailed_code_and_not_let_in(): void
+    {
+        $answer = $this->askedForACode()->assertOk()
+            ->assertJson(['twoFactor' => true, 'methods' => ['email'], 'reason' => 'risk', 'sent' => true])
+            ->assertJsonMissingPath('token');
+        $this->assertIsString($answer->json('challenge'));
+
+        $mail = collect(AuthMail::$outbox)->firstWhere('subject', 'Is this you signing in to '.AuthMail::app().'?');
+        $this->assertSame('ada@example.com', $mail['email']);
+        $this->assertStringContainsString('with your password, using Other on Other, from 198.51.100.20', $mail['lines'][0]);
+        $this->assertStringContainsString($mail['secret'], $mail['lines'][1]);
+        $this->assertStringContainsString('choose a new password', $mail['lines'][2]);
+
+        $row = $this->latest();
+        $this->assertSame('high', $row->level);
+        $this->assertSame('asked', $row->step);
+        $this->assertNull($row->session_id);
+        // Not let in, so not told of as a sign-in either: the code email is the warning.
+        $this->assertSame(0, DB::table('nevela_notifications')->where('kind', 'account.sign-in')->count());
+        $this->assertSame(1, DB::table('nevela_sessions')->count());
+    }
+
+    public function test_the_emailed_code_lets_it_in_as_the_sign_in_that_was_asked(): void
+    {
+        $challenge = $this->askedForACode()->json('challenge');
+        $id = $this->latest()->id;
+
+        $this->postJson('/api/auth/two-factor/verify', ['challenge' => $challenge, 'method' => 'email', 'code' => '000000'])->assertStatus(401);
+        $this->postJson('/api/auth/two-factor/verify', ['challenge' => $challenge, 'method' => 'totp', 'code' => '000000'])->assertStatus(422);
+        $this->postJson('/api/auth/two-factor/verify', ['challenge' => $challenge, 'method' => 'email', 'code' => $this->riskCode()])
+            ->assertCreated()->assertJsonStructure(['token', 'refreshToken', 'user']);
+
+        $this->assertSame(1, DB::table(SignIns::TABLE)->where('step', '!=', null)->count(), 'kept once, not again');
+        $row = DB::table(SignIns::TABLE)->where('id', $id)->first();
+        $this->assertSame('passed', $row->step);
+        $this->assertTrue(DB::table('nevela_sessions')->where('id', $row->session_id)->exists());
+        $this->assertNull($row->told_at, 'whoever has the mailbox let it in: nothing to tell');
+        $this->assertSame(0, DB::table('nevela_notifications')->where('kind', 'account.sign-in')->count());
+    }
+
+    public function test_a_sign_in_that_never_gave_its_code_does_not_make_its_device_known(): void
+    {
+        $this->askedForACode()->assertOk();
+        $this->signIn('curl/8.11.0', '198.51.100.20')->assertOk()->assertJsonPath('reason', 'risk');
+
+        $this->assertSame(['new-device', 'new-network', 'recent-failures', 'automated'], json_decode($this->latest()->reasons, true));
+    }
+
+    public function test_the_code_can_be_sent_again_even_where_two_factor_by_email_is_off(): void
+    {
+        config(['nevela.auth.two_factor.email' => false]);
+        $challenge = $this->askedForACode()->json('challenge');
+        AuthMail::$outbox = [];
+
+        $this->postJson('/api/auth/two-factor/send', ['challenge' => $challenge])->assertOk()->assertJson(['sent' => true]);
+        $this->postJson('/api/auth/two-factor/verify', ['challenge' => $challenge, 'method' => 'email', 'code' => $this->riskCode()])->assertCreated();
+    }
+
+    public function test_monitor_mode_lets_a_high_sign_in_in(): void
+    {
+        $this->askedForACode();
+        config(['nevela.security.suspicious.mode' => 'monitor']);
+        $this->signIn('curl/8.11.0', '198.51.100.20')->assertCreated();
+
+        $this->assertNull($this->latest()->step);
+    }
+
+    public function test_an_emailed_sign_in_code_is_not_asked_for_another(): void
+    {
+        $this->askedForACode();
+        AuthMail::$outbox = [];
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])->withHeaders(['User-Agent' => 'curl/8.11.0'])
+            ->postJson('/api/auth/email-code', ['email' => 'ada@example.com'])->assertOk();
+        $code = (string) collect(AuthMail::$outbox)->last()['secret'];
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])->withHeaders(['User-Agent' => 'curl/8.11.0'])
+            ->postJson('/api/auth/email-code/verify', ['email' => 'ada@example.com', 'code' => $code])->assertCreated();
+        $this->assertSame('high', $this->latest()->level);
+        $this->assertNull($this->latest()->step);
+    }
+
+    public function test_a_closed_account_is_turned_away_before_any_code_is_sent(): void
+    {
+        config(['nevela.security.suspicious.mode' => 'on']);
+        $user = $this->user();
+        $this->signIn(self::CHROME_WINDOWS)->assertCreated();
+        \Nevela\Laravel\Access\ClosedAccounts::close($user);
+        AuthMail::$outbox = [];
+
+        $this->signIn('curl/8.11.0', '198.51.100.20')->assertStatus(403)->assertJsonPath('code', 'ACCOUNT_CLOSED');
+        $this->assertSame([], AuthMail::$outbox);
     }
 
     public function test_devices_are_named_by_family(): void

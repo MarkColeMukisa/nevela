@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { Body, Button, Field, Notice, Screen, Title } from "@/components/ui";
@@ -12,7 +12,10 @@ const SECOND_STEPS: Record<SecondStepMethod, { label: string; prompt: string; ch
   backup: { label: "Backup code", prompt: "Enter one of your backup codes. Each works once.", choose: "Use a backup code" },
 };
 
-/** The second step of a sign-in: a code from an app, from an email, or a backup code. */
+/**
+ * The second step of a sign-in: a code from an app, from an email, or a backup code. A sign-in
+ * that looked high-risk is asked for an emailed code the API has usually sent already.
+ */
 export function SecondStep({ challenge, onCancel }: { challenge: Challenge; onCancel: () => void }) {
   const auth = useAuth();
   const [method, setMethod] = useState<SecondStepMethod>(challenge.methods[0] ?? "totp");
@@ -41,9 +44,15 @@ export function SecondStep({ challenge, onCancel }: { challenge: Challenge; onCa
   }, [challenge.challenge, sendSecondStepCode]);
 
   // An emailed code has to be asked for: on choosing it, and at the start for an
-  // account whose only second step it is.
+  // account whose only second step it is. Not when the API has sent one already.
+  const alreadySent = useRef(challenge.sent === true);
   useEffect(() => {
-    if (method === "email") sendCode();
+    if (method !== "email") return;
+    if (alreadySent.current) {
+      alreadySent.current = false;
+      return;
+    }
+    sendCode();
   }, [method, sendCode]);
 
   const verify = async () => {
@@ -65,8 +74,8 @@ export function SecondStep({ challenge, onCancel }: { challenge: Challenge; onCa
   return (
     <Screen edges={["top", "bottom"]} centered>
       <View style={{ gap: spacing.xs }}>
-        <Title>One more step</Title>
-        <Body muted>{step.prompt}</Body>
+        <Title>{challenge.risk ? "Is this you?" : "One more step"}</Title>
+        <Body muted>{challenge.risk ? "This sign-in doesn't look like your usual one, so we've emailed you a code. Enter it to carry on." : step.prompt}</Body>
       </View>
 
       {error ? <Notice>{messageOf(error)}</Notice> : null}

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 import { API_URL, callerHeaders, CONFIRM_COOKIE, REFRESH_COOKIE, sessionToken } from "@/lib/laravel";
-import { encodePending, PENDING_COOKIE, PENDING_MAX_AGE, pendingSecondStep, type SecondStepMethod } from "@/lib/second-step";
+import { encodePending, PENDING_COOKIE, PENDING_MAX_AGE, pendingSecondStep, type PendingSecondStep, type SecondStepMethod } from "@/lib/second-step";
 import { safeRedirectPath } from "@/lib/session";
 import { cookieOptions, forgetSignIn, keepSignIn, refreshSignIn, SIGN_IN_FIELDS } from "@/lib/session-cookies";
 import { ACCOUNT, COOKIE_PREFIX, HOME } from "@/lib/app";
@@ -147,16 +147,21 @@ async function oauthCallback(request: NextRequest, provider: string): Promise<Re
 }
 
 /** A sign-in that needs its second step: Laravel answered with a challenge instead of a token. */
-function secondStep(body: Body): { challenge: string; methods: SecondStepMethod[] } | null {
+function secondStep(body: Body): PendingSecondStep | null {
   if (body.twoFactor !== true || typeof body.challenge !== "string") return null;
-  return { challenge: body.challenge, methods: (Array.isArray(body.methods) ? body.methods : []) as SecondStepMethod[] };
+  return {
+    challenge: body.challenge,
+    methods: (Array.isArray(body.methods) ? body.methods : []) as SecondStepMethod[],
+    risk: body.reason === "risk",
+    sent: body.sent === true,
+  };
 }
 
 /**
  * Keep a token Laravel issued in the cookie, and hand the rest of the answer to the browser.
  * When Laravel asks for a second step instead (after a password, or an emailed link or code,
- * on an account with two-factor on), the pending sign-in is remembered here and the browser
- * is told to ask for the code.
+ * on an account with two-factor on, or for a sign-in that looks high-risk), the pending sign-in
+ * is remembered here and the browser is told to ask for the code.
  */
 async function finish(result: { status: number; body: Body }): Promise<Response> {
   const jar = await cookies();
