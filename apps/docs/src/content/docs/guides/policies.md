@@ -57,7 +57,7 @@ nevela user --sample
 
 ## Managing users
 
-**Users** in the sidebar, for anyone whose roles include `users.view`.
+**Users**, under People in the sidebar, for anyone whose roles include `users.view`.
 
 - **Add someone** with a name, an email, a password and their roles. They can sign in straight away.
 - **Change their roles**, their name, their email, or set a new password. A new password signs them out everywhere and they are told by email.
@@ -73,7 +73,7 @@ nevela user --name="Ada Okafor" --email=ada@example.com --role=EDITOR
 
 ## Managing roles
 
-**Roles** in the sidebar, for anyone whose roles include `roles.view`. A role's page is a grid of every permission there is: a row for each thing and a column for each action.
+**Roles**, under People in the sidebar, for anyone whose roles include `roles.view`. A role's page is a grid of every permission there is: a row for each thing and a column for each action.
 
 Two switches save ticking boxes:
 

@@ -97,7 +97,7 @@ Open the admin at http://localhost:3001/sign-in and sign in with the starter acc
 | Email | `admin@example.com` |
 | Password | `password` |
 
-That account is the administrator. Ten sample users are there too, with the same password: two editors and eight users. Open **Users** in the sidebar to see them and **Roles** to see what each may do, or sign in as `amara.okafor@example.com` (an editor) to see the dashboard as they do. `sofia.martinez@example.com` holds only the role people sign up with, so she is a customer: sign in as her on the site, http://localhost:3000/sign-in, to see her account. [Users, roles and permissions](/guides/policies/) has the rest.
+That account is the administrator. Ten sample users are there too, with the same password: two editors and eight users. Open **People → Users** in the sidebar to see them and **Roles** to see what each may do, or sign in as `amara.okafor@example.com` (an editor) to see the dashboard as they do. `sofia.martinez@example.com` holds only the role people sign up with, so she is a customer: sign in as her on the site, http://localhost:3000/sign-in, to see her account. [Users, roles and permissions](/guides/policies/) has the rest.
 
 The app also has a blog. Open http://localhost:3000/blog: a post for each of Nevela's tutorials is on it, and the newest three are on the home page, and **Posts** in the admin is where they are written. [The blog](/guides/blog/) says how it works and how to change it, and `nevela new my-app --no-blog` leaves it out.
 
