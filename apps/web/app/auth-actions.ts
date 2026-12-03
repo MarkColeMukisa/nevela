@@ -21,7 +21,13 @@ export async function closeAccountAction(password: string): Promise<{ ok: false;
   redirect("/sign-in?closed=1");
 }
 
-/** End the sign-in in Laravel (`DELETE /auth/token`) and forget it here. */
+/**
+ * End the sign-in in Laravel (`DELETE /auth/token`) and forget it here.
+ *
+ * The template's own screens sign out with `authClient.signOut()` instead: deleting a cookie
+ * in a server action redraws the current page, and a dashboard page drawn with no one signed
+ * in flashes "Not found" before the browser leaves (#174). Kept for apps that call it.
+ */
 export async function signOutAction(): Promise<void> {
   try {
     await laravel("auth/token", { method: "DELETE" });

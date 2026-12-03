@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { signOutAction } from "@/app/auth-actions";
+import { authClient } from "@/lib/auth-client";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -53,7 +53,7 @@ export function SessionWatchdog() {
     leaving.current = true;
     if (tellOthers) channel.current?.postMessage({ type: "signed-out" } satisfies Message);
     try {
-      await signOutAction();
+      await authClient.signOut();
     } finally {
       window.location.assign(`/sign-in?reason=inactive&next=${encodeURIComponent(here())}`);
     }
