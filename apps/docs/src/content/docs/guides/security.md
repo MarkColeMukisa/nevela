@@ -119,6 +119,39 @@ The person check needs Turnstile [set up](/guides/protecting-forms/#setting-up-t
 
 `0` switches the check or the lockout off. The account-wide check (`security.sign_in.account_captcha_after`, 20) and the list rule (`security.sign_in.stuffing_after`, 10) are set in `config/nevela.php`. To lift a lockout early, the person resets their password.
 
+## Suspicious sign-ins
+
+Every sign-in that gets in is scored for how risky it looks, by every method: a password, an emailed code or link, a passkey, Google or GitHub, a new account's first sign-in. The score is worked out before the sign-in's session starts, from checks that add up to at most 100:
+
+| Check | Adds |
+| --- | --: |
+| A browser and system the account has never signed in from, by family ("Chrome on Windows"), so an update isn't a new device | 25 |
+| A network it has never signed in from (an IPv4 address, or an IPv6 /64) | 20 |
+| Wrong passwords for the account in the last hour, from anywhere: 3 or more, or 10 or more | 20, or 35 |
+| The address got 3 or more different accounts wrong in the last 10 minutes | 30 |
+| A script or a headless browser, not a person's browser or the phone app | 40 |
+
+From 30 a sign-in is **medium**, from 60 **high**, and below that **low**. A new device on a new network is medium; add a few wrong passwords first and it is high. An account's first sign-in has nothing to compare with, so it is never new anywhere.
+
+For now Nevela only **records** the scores (`monitor`): nobody is told and nobody is stopped. See them on the server:
+
+```sh
+php nevela security sign-ins                 # the last 7 days
+php nevela security sign-ins --level=medium  # medium and high only
+php nevela security sign-ins --days=30 --level=high
+```
+
+Each is kept with its method, device, address, country where Cloudflare in front of the API says it (`CF-IPCountry`), its score and the checks that added to it, for 180 days, then removed in the nightly run. The address is the visitor's, passed on by the web apps' server, not the server's own.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `NEVELA_SUSPICIOUS_SIGN_INS` | `monitor` | `monitor` records every sign-in's score; `off` records nothing. |
+| `NEVELA_SIGN_INS_KEEP_DAYS` | `180` | How long sign-ins are kept. |
+
+Where a medium or high sign-in starts is set in `config/nevela.php` (`security.suspicious.medium_from`, 30, and `high_from`, 60).
+
+Nevela's sign-in also fires Laravel's own `Login` and `Failed` events (on the `sanctum` guard), so a listener of yours, or a package that listens for them, hears every sign-in. `Failed` carries the email only, never the password, and no user when the email has no account.
+
 ## The activity log, sealed
 
 The [activity log](/guides/notifications/#the-activity-log) can't be quietly edited. Each entry is written once, never changed, and sealed: its hash covers the entry and the hash of the one before it, under a key the database doesn't hold (HMAC-SHA256, after Grit's audit chain). Change one entry, or delete one, and every hash from there on is wrong, and nobody can work them out again without the key.
