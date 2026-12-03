@@ -1,0 +1,12 @@
+{
+  "about": "The data every backend starts the contract tests with. Each backend's seeder reads this file: apps/api/database/seeders/ContractSeeder.php for PHP. Tests add their own records on top and never count totals.",
+  "password": "contract-password-1",
+  "users": {
+    "admin": { "name": "Ada", "email": "ada@example.test", "role": "ADMIN" },
+    "editor": { "name": "Eve", "email": "eve@example.test", "role": "EDITOR" },
+    "user": { "name": "Una", "email": "una@example.test", "role": "USER" },
+    "sessions": { "name": "Sam", "email": "sam@example.test", "role": "ADMIN" },
+    "limits": { "name": "Lim", "email": "lim@example.test", "role": "USER" },
+    "activity": { "name": "Ari", "email": "ari@example.test", "role": "ADMIN" }
+  }
+}

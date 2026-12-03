@@ -12,3 +12,4 @@ benchmarks/apps/grit-seed
 benchmarks/apps/grit.sh
 benchmarks/apps/bun
 benchmarks/apps/tokens.mjs
+benchmarks/apps/nevela-go

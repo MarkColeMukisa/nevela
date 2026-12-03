@@ -1,0 +1,8 @@
+# The image is built from the repository root. It needs only these.
+*
+!apps/api-go
+!benchmarks/apps/nevela-go
+apps/api-go/*.db
+apps/api-go/app
+apps/api-go/app.exe
+apps/api-go/storage
