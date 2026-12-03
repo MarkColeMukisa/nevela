@@ -4,18 +4,19 @@ These tests call Nevela's API over HTTP, the way the web and phone apps do. They
 
 ```sh
 pnpm test:contract                                 # the PHP API in apps/api
+node contract/run.mjs --go                         # the Laravel Go prototype in apps/api-go
 BASE_URL=http://127.0.0.1:8000/api node contract/run.mjs --url
                                                    # a backend that is already running
 ```
 
-`run.mjs` needs `composer install` in `apps/api` and an `APP_KEY` in its `.env`. Set `PHP` when `php` isn't on your PATH. It doesn't touch `apps/api/.env` or its database.
+For PHP, `run.mjs` needs `composer install` in `apps/api` and an `APP_KEY` in its `.env`. Set `PHP` when `php` isn't on your PATH. For Go, it needs Go 1.27 or later; set `GO` when `go` isn't on your PATH. It changes neither app's `.env` nor its database.
 
 ## What `run.mjs` does
 1. Makes a new SQLite database in a temporary folder.
-2. Migrates it, then adds the people in `fixture.json` with `ContractSeeder`.
-3. Starts PHP's built-in server on a free port.
+2. Migrates it, then adds the people in `fixture.json`: with `ContractSeeder` for PHP, or the `contract` seeder for Go. Go is built first, and given an `APP_KEY` of its own.
+3. Starts the backend on a free port: PHP's built-in server, or the Go app's `serve`.
 4. Runs `tests/*.test.mjs` one file at a time.
-5. Checks the activity log's seal with `Chain::verify()`. The check fails unless the tests' own entries were checked.
+5. Checks the activity log's seal: `Chain::verify()` for PHP, `nevela:seal` for Go. The check fails unless the tests' own entries were checked.
 6. Says how many routes in `scripts/parity.json` have a test.
 
 With `--url`, it only runs the tests. Another backend checks its seal with its own command.

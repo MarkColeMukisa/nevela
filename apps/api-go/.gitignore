@@ -1,0 +1,7 @@
+# What building and running the prototype leaves behind.
+/api
+/api.exe
+/app
+/app.exe
+/storage
+.env

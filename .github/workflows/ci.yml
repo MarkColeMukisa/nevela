@@ -97,6 +97,25 @@ jobs:
           php artisan key:generate
       - run: node contract/run.mjs
 
+  # The same tests against the Laravel Go prototype (apps/api-go): the experiment's bar is
+  # that another backend answers exactly as the PHP API does.
+  contract-go:
+    name: API contract (Laravel Go prototype)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/api-go/go.mod
+          cache-dependency-path: apps/api-go/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: go test ./...
+        working-directory: apps/api-go
+      - run: node contract/run.mjs --go
+
   # The tests above run on SQLite. Postgres is stricter in ways that matter: one failed
   # statement aborts the transaction it is in, grouping and casts are checked, and text
   # compares by case. An app in production is more often on this than on SQLite.
