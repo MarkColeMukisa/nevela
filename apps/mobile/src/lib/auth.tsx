@@ -26,10 +26,16 @@ export interface User {
 
 export type SecondStepMethod = "totp" | "email" | "backup";
 
-/** A sign-in whose first step passed and whose second is still owed. */
+/**
+ * A sign-in whose first step passed and whose second is still owed: because the account has
+ * two-factor on, or because the sign-in looked high-risk (`risk`), when the API has already
+ * emailed a code (`sent`).
+ */
 export interface Challenge {
   challenge: string;
   methods: SecondStepMethod[];
+  risk?: boolean;
+  sent?: boolean;
 }
 
 /** Which ways of signing in the API has switched on (`GET auth/config`). */
@@ -48,7 +54,7 @@ export interface SignInMethods {
 }
 
 type SignedIn = TokenPair & { user: User };
-type Answer = SignedIn | { twoFactor: true; challenge: string; methods: SecondStepMethod[] };
+type Answer = SignedIn | { twoFactor: true; challenge: string; methods: SecondStepMethod[]; reason?: string; sent?: boolean };
 
 /** What creating an account came to: signed in (null), a code to enter first ("verify"), or a second step owed. */
 export type Registered = "verify" | Challenge | null;
@@ -156,7 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [reload, forget]);
 
   const finish = useCallback(async (answer: Answer): Promise<Challenge | null> => {
-    if ("twoFactor" in answer) return { challenge: answer.challenge, methods: answer.methods };
+    if ("twoFactor" in answer) return { challenge: answer.challenge, methods: answer.methods, risk: answer.reason === "risk", sent: answer.sent === true };
     // Nothing of an earlier sign-in is carried over: setTokens keeps a refresh token it
     // already holds when the answer has none, which is right for a renewal and wrong here.
     await api.clearTokens();

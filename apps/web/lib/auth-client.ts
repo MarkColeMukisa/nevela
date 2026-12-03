@@ -109,7 +109,8 @@ async function signInWithPasskey({ autoFill = false }: { autoFill?: boolean } = 
   if (!credential) return { data: null, error: passkeyError(null, "No passkey was chosen.") };
 
   const answer = credential.response as AuthenticatorAssertionResponse;
-  return post("passkey", {
+  // A passkey sign-in that looks high-risk is asked for an emailed code too.
+  return orSecondStep(post<{ twoFactorRedirect?: boolean }>("passkey", {
     challenge: start.data.challenge,
     response: {
       id: credential.id,
@@ -118,7 +119,7 @@ async function signInWithPasskey({ autoFill = false }: { autoFill?: boolean } = 
       signature: toText(answer.signature),
       userHandle: toText(answer.userHandle),
     },
-  });
+  }));
 }
 
 async function addPasskey({ name }: { name?: string } = {}): Promise<AuthResult> {
