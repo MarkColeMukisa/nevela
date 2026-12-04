@@ -3,6 +3,8 @@ title: "Quickstart"
 description: "Install the nevela command, create an app, sign in, and add your first resource."
 ---
 
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+
 This page takes you from an empty folder to a running app, a public site and a staff admin on one API, with one resource in it.
 
 ## What you need
@@ -15,13 +17,49 @@ On a new computer, or if you aren't sure you have them, start with [Set up your 
 
 ## 1. Get the nevela command
 
-```sh
-bun add -g create-nevela
-```
+With whichever package manager you have:
 
-Without [Bun](/start/setup/#bun-for-faster-installs), `npm install -g create-nevela` does the same. Once, on your computer. Every command on this site is then `nevela` and a word, in any shell. `nevela --version` says which version you have, and `nevela update` brings it up to date.
+<Tabs syncKey="pkg">
+  <TabItem label="npm">
+    ```sh
+    npm install -g create-nevela
+    ```
+  </TabItem>
+  <TabItem label="pnpm">
+    ```sh
+    pnpm add -g create-nevela
+    ```
+  </TabItem>
+  <TabItem label="bun">
+    ```sh
+    bun add -g create-nevela
+    ```
+  </TabItem>
+</Tabs>
 
-You can skip this: `bun create nevela@latest my-app` (or `npm create nevela@latest my-app`) creates an app without installing anything, and inside an app `php nevela dev` does what `nevela dev` does. [Without the nevela command](/reference/commands/#without-the-nevela-command) lists the longer forms.
+Once, on your computer. Every command on this site is then `nevela` and a word, in any shell. `nevela --version` says which version you have, and `nevela update` brings it up to date. [Bun](/start/setup/#bun-for-faster-installs) makes installs faster, and new apps use it where it is installed.
+
+You can skip this and create an app without installing anything:
+
+<Tabs syncKey="pkg">
+  <TabItem label="npm">
+    ```sh
+    npm create nevela@latest my-app
+    ```
+  </TabItem>
+  <TabItem label="pnpm">
+    ```sh
+    pnpm create nevela my-app
+    ```
+  </TabItem>
+  <TabItem label="bun">
+    ```sh
+    bun create nevela@latest my-app
+    ```
+  </TabItem>
+</Tabs>
+
+With pnpm or bun, the app uses that one. Through npm, it uses Bun where Bun is installed and npm where it isn't; `npm create nevela@latest my-app -- --pm npm` keeps npm. Inside an app, `php nevela dev` does what `nevela dev` does. [Without the nevela command](/reference/commands/#without-the-nevela-command) lists the longer forms.
 
 ## 2. Create the app
 

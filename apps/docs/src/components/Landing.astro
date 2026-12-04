@@ -49,6 +49,14 @@ const creator = {
   ],
 };
 
+// Create an app with whichever package manager you have. The label is what the choice is kept as
+// (localStorage, the key Starlight's <Tabs syncKey="pkg"> uses), so the quickstart opens on it too.
+const packageManagers = [
+  { id: "npm", label: "npm", command: "npm create nevela@latest my-app" },
+  { id: "pnpm", label: "pnpm", command: "pnpm create nevela my-app" },
+  { id: "bun", label: "bun", command: "bun create nevela@latest my-app" },
+];
+
 const install = [
   { id: "install", label: "Install", command: "bun add -g create-nevela" },
   { id: "new", label: "New app", command: "nevela new my-app" },
@@ -338,16 +346,16 @@ const faq = [
       </a>
     </div>
 
-    <div class="fl-install" data-tabs>
-      <div class="fl-install-tabs" role="tablist" aria-label="Install the command, create an app, then add to it">
-        {install.map((item, index) => (
-          <button role="tab" id={`fl-i-${item.id}`} aria-controls={`fl-ip-${item.id}`} aria-selected={index === 0 ? "true" : "false"} tabindex={index === 0 ? 0 : -1}>
+    <div class="fl-install" data-tabs data-sync="pkg">
+      <div class="fl-install-tabs" role="tablist" aria-label="Create an app with your package manager">
+        {packageManagers.map((item, index) => (
+          <button role="tab" id={`fl-pm-${item.id}`} aria-controls={`fl-pmp-${item.id}`} aria-selected={index === 0 ? "true" : "false"} tabindex={index === 0 ? 0 : -1}>
             {item.label}
           </button>
         ))}
       </div>
-      {install.map((item, index) => (
-        <div class="fl-install-line" role="tabpanel" id={`fl-ip-${item.id}`} aria-labelledby={`fl-i-${item.id}`} hidden={index !== 0}>
+      {packageManagers.map((item, index) => (
+        <div class="fl-install-line" role="tabpanel" id={`fl-pmp-${item.id}`} aria-labelledby={`fl-pm-${item.id}`} hidden={index !== 0}>
           <span class="fl-prompt" aria-hidden="true">$</span>
           <code>{item.command}</code>
           <button class="fl-copy" data-copy={item.command} aria-label="Copy command">
@@ -676,6 +684,25 @@ const faq = [
     <!-- Close -->
     <section class="fl-close fl-rail" aria-labelledby="fl-close">
       <h2 id="fl-close">Create your app<br /><span class="fl-ember-text">in the next five minutes</span></h2>
+      <div class="fl-install" data-tabs>
+        <div class="fl-install-tabs" role="tablist" aria-label="Install the command, create an app, then add to it">
+          {install.map((item, index) => (
+            <button role="tab" id={`fl-i-${item.id}`} aria-controls={`fl-ip-${item.id}`} aria-selected={index === 0 ? "true" : "false"} tabindex={index === 0 ? 0 : -1}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+        {install.map((item, index) => (
+          <div class="fl-install-line" role="tabpanel" id={`fl-ip-${item.id}`} aria-labelledby={`fl-i-${item.id}`} hidden={index !== 0}>
+            <span class="fl-prompt" aria-hidden="true">$</span>
+            <code>{item.command}</code>
+            <button class="fl-copy" data-copy={item.command} aria-label="Copy command">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+              <span class="fl-copy-label">Copy</span>
+            </button>
+          </div>
+        ))}
+      </div>
       <div class="fl-actions">
         <a class="fl-btn fl-btn-primary" href="/start/quickstart/">Follow the quickstart</a>
         <a class="fl-btn fl-btn-quiet" href="/reference/commands/">Command reference</a>
@@ -700,7 +727,9 @@ const faq = [
   // Tabs (commands, examples): click or arrow keys, ARIA tabs pattern.
   for (const group of document.querySelectorAll<HTMLElement>("[data-tabs]")) {
     const tabs = [...group.querySelectorAll<HTMLButtonElement>(':scope > [role="tablist"] > [role="tab"]')];
-    const select = (tab: HTMLButtonElement) => {
+    // data-sync: the choice is kept under the key Starlight's synced <Tabs> read, by label.
+    const key = group.dataset.sync ? `starlight-synced-tabs__${group.dataset.sync}` : null;
+    const select = (tab: HTMLButtonElement, keep = false) => {
       for (const other of tabs) {
         const selected = other === tab;
         other.setAttribute("aria-selected", String(selected));
@@ -708,15 +737,32 @@ const faq = [
         const panel = document.getElementById(other.getAttribute("aria-controls") ?? "");
         if (panel) panel.hidden = !selected;
       }
+      if (keep && key) {
+        try {
+          localStorage.setItem(key, tab.textContent?.trim() ?? "");
+        } catch {
+          // Storage switched off: the choice just isn't remembered.
+        }
+      }
     };
+    if (key) {
+      let kept: string | null = null;
+      try {
+        kept = localStorage.getItem(key);
+      } catch {
+        // as above
+      }
+      const match = tabs.find((tab) => tab.textContent?.trim() === kept);
+      if (match) select(match);
+    }
     tabs.forEach((tab, index) => {
-      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("click", () => select(tab, true));
       tab.addEventListener("keydown", (event) => {
         const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
         if (!step) return;
         event.preventDefault();
         const next = tabs[(index + step + tabs.length) % tabs.length]!;
-        select(next);
+        select(next, true);
         next.focus();
       });
     });
