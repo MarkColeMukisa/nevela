@@ -13,11 +13,11 @@ export const RELEASE_URL = "/reference/changelog/";
  * the version beside it can never disagree with the version in package.json. Both the
  * hero pill and the site banner read it.
  */
-export const RELEASE_HEADLINE = "A risky sign-in asked for a code from the account's email";
+export const RELEASE_HEADLINE = "Create an app with npm, pnpm or bun, shown in tabs";
 
 /** The banner across the top of every page. Points at what the release added. */
 export const RELEASE_BANNER = {
-  text: "New: a high-risk sign-in has to enter a code emailed to the account before it gets in.",
-  href: "/guides/security/#a-code-for-a-high-risk-sign-in",
-  label: "Risky sign-ins",
+  text: "New in the docs: pick npm, pnpm or bun, and every install command follows.",
+  href: "/start/quickstart/#1-get-the-nevela-command",
+  label: "Quickstart",
 };

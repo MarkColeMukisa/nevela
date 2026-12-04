@@ -8,6 +8,14 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.48.1] - 2026-12-04
+
+_Create an app with npm, pnpm or bun, shown in tabs_
+
+### Changed
+
+- The docs show creating an app with npm, pnpm or bun, in tabs: on the home page, and for installing the `nevela` command and creating an app in the [quickstart](apps/docs/src/content/docs/start/quickstart.mdx). The choice is remembered across pages and visits. The home page's command steps (install, new app, resource, seed, upgrade) moved to its closing section.
+
 ## [0.48.0] - 2026-12-03
 
 _A risky sign-in asked for a code from the account's email_
@@ -1170,7 +1178,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.48.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.48.1...HEAD
+[0.48.1]: https://github.com/MarkColeMukisa/nevela/compare/v0.48.0...v0.48.1
 [0.48.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.47.1...v0.48.0
 [0.47.1]: https://github.com/MarkColeMukisa/nevela/compare/v0.47.0...v0.47.1
 [0.47.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.46.0...v0.47.0
