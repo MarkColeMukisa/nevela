@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-06
+
+_Wrong sign-in codes stop for a day; stricter checks for admins_
+
 ### Added
 
 - A daily cap on wrong sign-in codes. Past 20 wrong codes for one account in a day (`NEVELA_WRONG_CODES_PER_DAY`, `0` for no cap), its sign-in codes stop for the rest of the day, even a right one: emailed, authenticator and backup codes, for a second step or a risky sign-in, and emailed sign-in codes. The answer is `429` with `CODES_STOPPED`. The owner is told once, by email and in the bell, and choosing a new password lets codes work again. Reset codes are never stopped. See [Wrong sign-in codes](apps/docs/src/content/docs/guides/security.md#wrong-sign-in-codes).
@@ -1188,7 +1192,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.48.1...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.49.0...HEAD
+[0.49.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.48.1...v0.49.0
 [0.48.1]: https://github.com/MarkColeMukisa/nevela/compare/v0.48.0...v0.48.1
 [0.48.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.47.1...v0.48.0
 [0.47.1]: https://github.com/MarkColeMukisa/nevela/compare/v0.47.0...v0.47.1

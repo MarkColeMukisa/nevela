@@ -1,6 +1,6 @@
 {
   "name": "create-nevela",
-  "version": "0.48.1",
+  "version": "0.49.0",
   "description": "Create a new Nevela app: a Laravel API and a Next.js dashboard from one resource description.",
   "type": "module",
   "bin": {
