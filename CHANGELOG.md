@@ -16,7 +16,7 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ### Changed
 
-- An administrator's sign-in is medium from 20 and high from 40 out of the box (others stay at 30 and 60), so a new device on a new network is high for an administrator and, with `security.suspicious.mode` on, asked for a code.
+- An administrator's sign-in is medium from 20 and high from 45 out of the box (others stay at 30 and 60), so a new device on a new network is high for an administrator and, with `security.suspicious.mode` on, asked for a code.
 
 ## [0.48.1] - 2026-12-04
 

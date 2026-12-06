@@ -173,14 +173,14 @@ Where a medium or high sign-in starts is set in `config/nevela.php` (`security.s
 
 ### Stricter for administrators
 
-An account holding a role in `security.suspicious.roles` gets that role's levels instead. Out of the box, an administrator's sign-in is medium from 20 and high from 40, so a new device on a new network (45) is high for an administrator and, with `on`, asked for a code, where for anyone else it is medium. Give other roles their own, by name; an account with several roles gets the strictest of them:
+An account holding a role in `security.suspicious.roles` gets that role's levels instead. Out of the box, an administrator's sign-in is medium from 20 and high from 45, so a new device on a new network (45) is high for an administrator and, with `on`, asked for a code, where for anyone else it is medium. A script signing in from a known device (40, like `curl` in a deploy) is still let in, and the administrator told. Give other roles their own, by name; an account with several roles gets the strictest of them:
 
 ```php
 // config/nevela.php
 'security' => [
     'suspicious' => [
         'roles' => [
-            'ADMIN' => ['medium_from' => 20, 'high_from' => 40],
+            'ADMIN' => ['medium_from' => 20, 'high_from' => 45],
             'EDITOR' => ['high_from' => 50],
         ],
     ],

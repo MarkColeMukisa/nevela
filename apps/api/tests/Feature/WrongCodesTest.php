@@ -163,7 +163,16 @@ class WrongCodesTest extends TestCase
         $this->assertTrue(Access::grant($user, 'ADMIN'));
         $this->signIn(self::CHROME_WINDOWS.' Firefox/133.0', '192.0.2.40')->assertOk()->assertJsonPath('reason', 'risk');
         $this->assertSame('high', $this->latest()->level);
-        $this->assertSame([20, 40], SignIns::thresholds($user));
+        $this->assertSame([20, 45], SignIns::thresholds($user));
+    }
+
+    public function test_a_script_signing_in_as_an_administrator_is_let_in_and_told(): void
+    {
+        // A deploy or CI signing in with curl: 40 for the script alone, medium for an administrator.
+        config(['nevela.security.suspicious.mode' => 'on']);
+        Access::grant($this->user(), 'ADMIN');
+        $this->signIn('curl/8.5.0', '203.0.113.7')->assertCreated()->assertJsonStructure(['token']);
+        $this->assertSame([40, 'medium'], [(int) $this->latest()->score, $this->latest()->level]);
     }
 
     public function test_the_strictest_of_an_account_s_roles_applies(): void
