@@ -171,7 +171,47 @@ Each is kept with its method, device, address, country where Cloudflare in front
 
 Where a medium or high sign-in starts is set in `config/nevela.php` (`security.suspicious.medium_from`, 30, and `high_from`, 60).
 
+### Stricter for administrators
+
+An account holding a role in `security.suspicious.roles` gets that role's levels instead. Out of the box, an administrator's sign-in is medium from 20 and high from 40, so a new device on a new network (45) is high for an administrator and, with `on`, asked for a code, where for anyone else it is medium. Give other roles their own, by name; an account with several roles gets the strictest of them:
+
+```php
+// config/nevela.php
+'security' => [
+    'suspicious' => [
+        'roles' => [
+            'ADMIN' => ['medium_from' => 20, 'high_from' => 40],
+            'EDITOR' => ['high_from' => 50],
+        ],
+    ],
+],
+```
+
+### Checks of your own
+
+Add a check of the app's own in a service provider's `boot()`. It is given the account, the request and how they signed in, and answers how much to add, 0 for nothing. Its name is listed as the reason in `php nevela security sign-ins`:
+
+```php
+use Nevela\Laravel\Security\SignIns;
+
+SignIns::check('outside-hours', fn ($user, $request, $method) => now()->hour < 6 ? 20 : 0);
+```
+
+A check that throws adds nothing, and the error is reported: a bug in one mustn't stop people signing in.
+
 Nevela's sign-in also fires Laravel's own `Login` and `Failed` events (on the `sanctum` guard), so a listener of yours, or a package that listens for them, hears every sign-in. `Failed` carries the email only, never the password, and no user when the email has no account.
+
+## Wrong sign-in codes
+
+A code allows 5 tries, and at most 6 codes an hour go to one account. That keeps someone guessing slow, but not stopped. So there is a daily cap as well: past 20 wrong codes for one account in a day, from anywhere, its sign-in codes stop for the rest of the day. That covers emailed codes, authenticator codes and backup codes, for a second step or a [risky sign-in](#a-code-for-a-high-risk-sign-in), and emailed sign-in codes. While codes are stopped, not even a right one gets in: the answer is `429` with `CODES_STOPPED` and when to try again, and no new codes are emailed.
+
+The owner is told once, by email and in the bell (and a push, where the phone app has them on). The email says how many wrong codes there were and, from the web, has a **Choose a new password** button. Choosing a new password lets codes work again at once, since only the mailbox's owner can. Codes for a password reset are never counted or stopped, so that way out always works.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `NEVELA_WRONG_CODES_PER_DAY` | `20` | Wrong sign-in codes for one account in a day before its codes stop. `0` switches the cap off. |
+
+The day is counted from the first wrong code. Codes for confirming a sensitive action, asked of someone already signed in, aren't counted.
 
 ## The activity log, sealed
 

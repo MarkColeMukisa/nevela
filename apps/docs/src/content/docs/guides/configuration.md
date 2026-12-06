@@ -53,6 +53,8 @@ The file is yours, and an upgrade never changes it. A setting it doesn't have ta
 | `security.sign_in.stuffing_after` | `10` | Different accounts one address may get wrong in 10 minutes before each further one is a strike. |
 | `security.exempt` | `NEVELA_EXEMPT`, comma separated | Addresses and ranges never blocked, such as an office. |
 | `security.suspicious.mode` | `monitor`, or `NEVELA_SUSPICIOUS_SIGN_INS` | [Suspicious sign-ins](/guides/security/#suspicious-sign-ins): `on` tells the person of a risky one with a "That wasn't me" link, `monitor` only records the scores, `off` records nothing. New apps set it to `on`. |
+| `security.suspicious.roles` | `ADMIN`: medium from `20`, high from `40` | Stricter levels for an account holding a role, by its name; the strictest of its roles applies. |
+| `security.codes.daily_limit` | `20`, or `NEVELA_WRONG_CODES_PER_DAY` | [Wrong sign-in codes](/guides/security/#wrong-sign-in-codes) for one account in a day before its codes stop for the day. `0`: no cap. |
 | `auth.confirm.access` | `false`, or `NEVELA_CONFIRM_ACCESS` | Whether changing who can sign in asks the person to [confirm it's them](/guides/authentication/#confirming-its-you-again) first. New apps set it to `true`. |
 | `auth.confirm.window` | `5`, or `NEVELA_CONFIRM_WINDOW` | Minutes one confirmation lets a sign-in go on changing who can sign in. |
 | `auth.staff_two_factor` | `null`, or `NEVELA_STAFF_TWO_FACTOR` | Whether staff must have two-step sign-in on to use the admin app. `null`: in production only. |
