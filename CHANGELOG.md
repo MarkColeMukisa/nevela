@@ -8,6 +8,16 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+### Added
+
+- A daily cap on wrong sign-in codes. Past 20 wrong codes for one account in a day (`NEVELA_WRONG_CODES_PER_DAY`, `0` for no cap), its sign-in codes stop for the rest of the day, even a right one: emailed, authenticator and backup codes, for a second step or a risky sign-in, and emailed sign-in codes. The answer is `429` with `CODES_STOPPED`. The owner is told once, by email and in the bell, and choosing a new password lets codes work again. Reset codes are never stopped. See [Wrong sign-in codes](apps/docs/src/content/docs/guides/security.md#wrong-sign-in-codes).
+- Checks of the app's own for suspicious sign-ins: `SignIns::check('name', fn ($user, $request, $method) => 20)` adds to a sign-in's score, listed by name as a reason. A check that throws adds nothing.
+- Stricter suspicious sign-in levels by role, in `security.suspicious.roles`. An account gets the strictest of its roles.
+
+### Changed
+
+- An administrator's sign-in is medium from 20 and high from 45 out of the box (others stay at 30 and 60), so a new device on a new network is high for an administrator and, with `security.suspicious.mode` on, asked for a code.
+
 ## [0.48.1] - 2026-12-04
 
 _Create an app with npm, pnpm or bun, shown in tabs_
