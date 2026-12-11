@@ -19,6 +19,7 @@ const APPS = {
   nevela: 'Nevela',
   'laravel-auth-octane': 'Laravel + Sanctum, Octane',
   'nevela-octane': 'Nevela, Octane',
+  'nevela-go': 'Nevela on Laravel Go',
   grit: 'Grit',
   bun: 'Bun',
   rust: 'Rust',
@@ -134,6 +135,12 @@ for (const [scenario, title] of Object.entries(SCENARIOS)) {
     ['bun', 'rust'],
     ['nevela-octane', 'nextjs'],
     ['nevela', 'nextjs'],
+    // Nevela on Laravel Go: against Nevela on PHP, both ways it runs, and the other compiled apps.
+    ['nevela-go', 'nevela'],
+    ['nevela-go', 'nevela-octane'],
+    ['nevela-go', 'grit'],
+    ['nevela-go', 'rust'],
+    ['nevela-go', 'bun'],
   ];
   for (const [a, b] of pairs) {
     if (!by[a] || !by[b]) continue;
