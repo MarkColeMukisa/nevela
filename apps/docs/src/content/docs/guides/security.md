@@ -130,6 +130,8 @@ Every sign-in that gets in is scored for how risky it looks, by every method: a 
 | Wrong passwords for the account in the last hour, from anywhere: 3 or more, or 10 or more | 20, or 35 |
 | The address got 3 or more different accounts wrong in the last 10 minutes | 30 |
 | A script or a headless browser, not a person's browser or the phone app | 40 |
+| A country it has never signed in from, once [countries](#countries) are known | 20 |
+| Another country than its last sign-in, within the hour: no one travels that fast | 30 |
 
 From 30 a sign-in is **medium**, from 60 **high**, and below that **low**. A new device on a new network is medium; add a few wrong passwords first and it is high. An account's first sign-in has nothing to compare with, so it is never new anywhere.
 
@@ -162,7 +164,7 @@ php nevela security sign-ins --level=medium  # medium and high only
 php nevela security sign-ins --days=30 --level=high
 ```
 
-Each is kept with its method, device, address, country where Cloudflare in front of the API says it (`CF-IPCountry`), its score and the checks that added to it, for 180 days, then removed in the nightly run. The address is the visitor's, passed on by the web apps' server, not the server's own.
+Each is kept with its method, device, address, [country](#countries) where it is known, its score and the checks that added to it, for 180 days, then removed in the nightly run. The address is the visitor's, passed on by the web apps' server, not the server's own.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -200,6 +202,39 @@ SignIns::check('outside-hours', fn ($user, $request, $method) => now()->hour < 6
 A check that throws adds nothing, and the error is reported: a bug in one mustn't stop people signing in.
 
 Nevela's sign-in also fires Laravel's own `Login` and `Failed` events (on the `sanctum` guard), so a listener of yours, or a package that listens for them, hears every sign-in. `Failed` carries the email only, never the password, and no user when the email has no account.
+
+### Countries
+
+Where a sign-in comes from makes the warnings clearer ("a sign-in from 203.0.113.7 in Germany") and adds two checks: a country the account has never signed in from, and another country within the hour. There are two ways to tell, and the app needs neither: with no way, there are no country checks and everything else works as before.
+
+- **A country database beside the app**, which works wherever the app is hosted. It is MaxMind's free GeoLite2 Country. Make a free GeoLite account at [maxmind.com](https://www.maxmind.com/en/geolite2/signup), create a licence key, and set both in the API's `.env`:
+
+  ```sh
+  MAXMIND_ACCOUNT_ID=123456
+  MAXMIND_LICENSE_KEY=your-licence-key
+  ```
+
+  Then fetch it once with `php nevela countries`. The scheduler keeps it current twice a week, and downloads it only when MaxMind has a newer one. It looks up the visitor's own address, from the web apps too.
+- **The header the network in front sets**: Cloudflare's `CF-IPCountry`, when the domain is proxied through Cloudflare (the orange cloud). The app can be hosted anywhere; it is the domain that goes through Cloudflare. That needs nothing in the app, and is used when there is no database, or the address isn't in it.
+
+The database is believed over a header: an app reached without Cloudflare in front would believe whatever a caller wrote in the header. `php nevela status` says which way the app tells, and how old the database is.
+
+GeoLite's licence asks for two things of an app that uses it. A copy is replaced within 30 days of a newer one, which the scheduler does. And the app credits MaxMind, for example on its privacy or about page: *This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com.* MaxMind also sells a commercial GeoLite licence for building its data into products; read [their terms](https://www.maxmind.com/en/geolite/eula) for which an app needs. A country is a hint, not proof: someone on a VPN looks like wherever it ends.
+
+**Only the countries you serve.** A shop that sells in East Africa can say so, and a sign-in from anywhere else counts as high, so with `on` it is asked for an emailed code:
+
+```sh
+NEVELA_COUNTRIES_ONLY=UG,KE,TZ
+```
+
+Its reason is `outside-countries`. A sign-in whose country isn't known is never held to it, so it only holds where the country can't be hidden: with the database, or with Cloudflare really in front. With the header alone and no Cloudflare, a caller decides what the header says, or leaves it out.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `MAXMIND_ACCOUNT_ID`, `MAXMIND_LICENSE_KEY` | none | A free GeoLite account's ID and licence key: the country database is fetched with them. |
+| `NEVELA_COUNTRY_DATABASE` | `storage/app/nevela/GeoLite2-Country.mmdb` | Where the database is kept. Any MaxMind country or city database works, GeoIP2 too. |
+| `NEVELA_COUNTRY_HEADER` | `CF-IPCountry` | The header with the visitor's country, set by the network in front. Empty: no header is trusted. |
+| `NEVELA_COUNTRIES_ONLY` | none | The only countries the app serves, as two-letter codes. A sign-in from anywhere else counts as high. |
 
 ## Wrong sign-in codes
 

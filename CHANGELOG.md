@@ -8,6 +8,17 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+### Added
+
+- Countries in the suspicious sign-in checks. A sign-in from a country the account has never signed in from adds 20, and another country than its last sign-in within the hour adds 30. Countries are told by MaxMind's free GeoLite2 Country database beside the app, which works wherever it is hosted: set `MAXMIND_ACCOUNT_ID` and `MAXMIND_LICENSE_KEY`, run `nevela countries` once, and the scheduler keeps it current twice a week. Where there is no database, Cloudflare's `CF-IPCountry` header is used as before. With neither, there are no country checks. See [Countries](apps/docs/src/content/docs/guides/security.md#countries).
+- `NEVELA_COUNTRIES_ONLY=UG,KE,TZ`: a sign-in from a country the app doesn't serve counts as high, so it is asked for an emailed code.
+- `nevela status` says how the app tells countries, and how old the database is.
+
+### Changed
+
+- Sign-in warnings, in the email, the bell and the push, name the country ("in Germany") rather than its code.
+- The Laravel package requires `maxmind-db/reader`, MaxMind's small library for reading the database.
+
 ## [0.49.0] - 2026-12-06
 
 _Wrong sign-in codes stop for a day; stricter checks for admins_
