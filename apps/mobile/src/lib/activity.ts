@@ -17,6 +17,8 @@ export interface Activity {
   title: string | null;
   recordId: string | null;
   user: { id: string; name: string | null } | null;
+  /** The AI agent it was done through (its agent key's name), when not by the person themselves. */
+  via?: string | null;
   at: string;
 }
 
@@ -40,7 +42,8 @@ export const ACTION_FILTERS: { value: ActivityAction | null; label: string }[] =
 
 /** The two halves of "Ada changed Quiet Lamp": who, and what. */
 export function describe(entry: Activity, you: string): { who: string; what: string } {
-  const who = entry.user ? (entry.user.id === you ? "You" : (entry.user.name ?? "Someone")) : "Someone";
+  const person = entry.user ? (entry.user.id === you ? "You" : (entry.user.name ?? "Someone")) : "Someone";
+  const who = entry.via ? `${person}, via ${entry.via},` : person;
   const plural = entry.pluralLabel ?? `${entry.label}s`;
   const what = entry.count > 1 ? `${entry.count} ${plural.toLowerCase()}` : (entry.title ?? `${/^[aeiou]/i.test(entry.label) ? "an" : "a"} ${entry.label.toLowerCase()}`);
   return { who, what };

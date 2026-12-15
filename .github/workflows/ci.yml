@@ -744,6 +744,14 @@ jobs:
           # With the API up, status finds it and says it is this app.
           (cd .. && cd .. && php nevela status | grep -q 'it is this app')
           curl -s -g "http://127.0.0.1:8000/api/products?perPage=1" -H 'Accept: application/json' -H "Authorization: Bearer $token" | tee /dev/stderr | grep -q '"total":100'
+          # The MCP server, as an AI agent reaches it: with an agent key, which works there and nowhere else.
+          agent="$(php artisan nevela:agent-key admin@example.com --name=CI | head -n 1)"
+          mcp() { curl -s -X POST http://127.0.0.1:8000/api/mcp -H 'Accept: application/json, text/event-stream' -H 'Content-Type: application/json' -H "Authorization: Bearer $agent" -d "$1"; }
+          mcp '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' | grep -q '"serverInfo"'
+          mcp '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' | grep -q '"list_records"'
+          mcp '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"count_records","arguments":{"resource":"products"}}}' | tee /dev/stderr | grep -q '\\"count\\":100'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/auth/me -H 'Accept: application/json' -H "Authorization: Bearer $agent")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/api/mcp -H 'Accept: application/json, text/event-stream' -H 'Content-Type: application/json' -H "Authorization: Bearer $token" -d '{"jsonrpc":"2.0","id":4,"method":"tools/list","params":{}}')" = 403
 
   tutorials:
     # Each tutorial in the docs, done for real: examples/<name>/steps.sh holds its commands

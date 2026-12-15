@@ -114,6 +114,8 @@ The file is yours, and an upgrade never changes it. A setting it doesn't have ta
 | `TURNSTILE_SECRET_KEY` | Cloudflare's secret key, for forms with `"turnstile": true`. |
 | `TURNSTILE_HOSTNAMES` | The sites a robot check may be solved on, with commas between, when they aren't `NEVELA_WEB_URL`'s. |
 | `NEVELA_NOTIFY_TO` | Who `PublicMail::toOwner()` writes to. The address the app sends from, unless set. |
+| `NEVELA_MCP`, `NEVELA_MCP_WRITES` | The MCP server for AI agents, and whether their keys may change records. Both on unless set. See [AI agents](/guides/ai-agents/#settings). |
+| `NEVELA_MCP_KEY_DAYS`, `NEVELA_MCP_ADMIN_KEY_DAYS`, `NEVELA_MCP_INSTRUCTIONS` | How long an agent key lasts (90 and 30 days), and what the server tells agents about the app. |
 
 ### If you change the prefix
 

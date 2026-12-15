@@ -21,6 +21,7 @@ test("a line of the log says who, and what", () => {
   assert.deepEqual(describe(entry(), "u2"), { who: "Mercy Auma", what: "JM-0001" });
   assert.equal(describe(entry(), "u1").who, "You");
   assert.equal(describe(entry({ user: null }), "u1").who, "Someone");
+  assert.equal(describe(entry({ via: "Claude" }), "u1").who, "You, via Claude,");
   assert.equal(describe(entry({ title: null }), "u1").what, "an order");
   // Many at once are counted, in the plural the resource gives.
   assert.equal(describe(entry({ count: 12, title: null }), "u1").what, "12 orders");
