@@ -21,7 +21,9 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   const current = c ? await loadConversation(c) : null;
 
   return (
-    <div className="flex flex-col gap-4">
+    // The window's height less the header (h-14) and main's padding at each size, so the page
+    // never scrolls: the conversation scrolls inside its own box instead.
+    <div className="flex h-[calc(100svh-5.5rem)] min-h-[28rem] flex-col gap-4 md:h-[calc(100svh-6.5rem)] lg:h-[calc(100svh-7.5rem)]">
       <PageHeader title="Assistant" description="Ask about your records, or ask for changes. It works as you, and asks before changing anything." />
       <AssistantChat key={current?.id ?? "new"} conversations={list.data} meta={list.meta} initial={current} />
     </div>

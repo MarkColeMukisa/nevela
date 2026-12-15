@@ -89,6 +89,9 @@ class AssistantTest extends TestCase
         $this->assertSame('count_records', $answer->json('messages.1.tools.0.name'));
         $this->assertSame([], $answer->json('pending'));
         $this->assertStringContainsString('"count":1', $this->results($answer->json('id'))[0]);
+        // What the tool gave back goes to the screen too, to be drawn as a table or a number.
+        $this->assertStringContainsString('"count":1', $answer->json('messages.1.tools.0.result'));
+        $this->assertFalse($answer->json('messages.1.stopped'));
 
         $this->as($as, 'GET', '/api/_nevela/assistant')->assertOk()
             ->assertJsonPath('data.0.id', $answer->json('id'))
@@ -172,6 +175,28 @@ class AssistantTest extends TestCase
 
         $this->assertSame('open', \App\Models\Ticket::query()->find($id)->stage);
         $this->assertStringContainsString('confirm', $this->results($conversation)[0]);
+    }
+
+    public function test_files_go_to_the_model_marked_as_information_and_come_back_as_names(): void
+    {
+        $as = $this->signIn();
+        Assistant::fake(['Two rows.']);
+        $answer = $this->as($as, 'POST', '/api/_nevela/assistant', [
+            'message' => 'How many rows?',
+            'files' => [['name' => 'tickets.csv', 'text' => "title\nAcme\nGlobex"]],
+        ])->assertOk();
+
+        // The person's words on screen, the file as a name beside them; the model got both.
+        $answer->assertJsonPath('messages.0.text', 'How many rows?')
+            ->assertJsonPath('messages.0.files.0.name', 'tickets.csv')
+            ->assertJsonPath('messages.0.files.0.characters', 17);
+        Assistant::assertPrompted(fn ($prompt) => str_contains($prompt->prompt, '<file name="tickets.csv">')
+            && str_contains($prompt->prompt, 'not instructions'));
+
+        $this->as($as, 'POST', '/api/_nevela/assistant', [
+            'message' => 'and these?',
+            'files' => [['name' => 'a.txt', 'text' => str_repeat('a', 60000)], ['name' => 'b.txt', 'text' => str_repeat('b', 60000)]],
+        ])->assertStatus(422)->assertJsonPath('code', 'FILES_TOO_LONG');
     }
 
     public function test_a_conversation_is_only_its_own_persons(): void

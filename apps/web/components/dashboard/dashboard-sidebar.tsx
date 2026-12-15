@@ -155,12 +155,12 @@ export function DashboardSidebar({
 
   const home: NavLink[] = [
     { href: "/dashboard", label: "Home", icon: LayoutDashboardIcon },
-    ...(assistant ? [{ href: "/dashboard/assistant", label: "Assistant", icon: SparklesIcon }] : []),
     ...first.map(({ tab, resource }) => resourceLink(resource, tab.title, tab.role === "orders" ? ReceiptIcon : tab.role === "catalogue" ? TagsIcon : resourceIcon(resource.icon))),
   ];
   const content = contentEntries(rest);
   const manage: NavEntry[] = [
     { href: "/dashboard/account", label: "Account", icon: UserCircleIcon },
+    ...(assistant ? [{ href: "/dashboard/assistant", label: "Assistant", icon: SparklesIcon }] : []),
     ...folder("People", UsersIcon, [
       ...(access.users ? [{ href: "/dashboard/access/users", label: "Users", icon: UsersIcon }] : []),
       ...(access.roles ? [{ href: "/dashboard/access/roles", label: "Roles", icon: ShieldCheckIcon }] : []),

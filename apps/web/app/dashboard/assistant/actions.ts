@@ -24,6 +24,8 @@ export interface AssistantConversationSummary {
 export interface AssistantToolCall {
   name: string;
   arguments: Record<string, unknown>;
+  /** What the tool gave back, as the model read it (cut short past 20,000 characters). "Error: …" when the API refused. */
+  result?: string;
   denied?: boolean;
   failed?: boolean;
 }
@@ -32,8 +34,23 @@ export interface AssistantMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
+  /** The files attached to a message of the person's: their names, and how long each was. */
+  files: AssistantFileNote[];
   tools: AssistantToolCall[];
+  /** The turn used every step it may, so the answer may be part of one. */
+  stopped?: boolean;
   createdAt: string | null;
+}
+
+export interface AssistantFileNote {
+  name: string;
+  characters: number;
+}
+
+/** A file read in the browser and sent along with a message, as text. */
+export interface AssistantFile {
+  name: string;
+  text: string;
 }
 
 /** A change the assistant wants to make, waiting for the person's yes or no. */
@@ -71,9 +88,9 @@ function failed(response: { body: unknown; status: number }): { ok: false; error
 }
 
 /** A message, in a new conversation (null) or a continuing one. The whole turn runs before this answers. */
-export async function sendAssistantMessage(conversation: string | null, message: string): Promise<AssistantResult<AssistantConversation>> {
+export async function sendAssistantMessage(conversation: string | null, message: string, files: AssistantFile[] = []): Promise<AssistantResult<AssistantConversation>> {
   if (!(await getSession())) return { ok: false, error: "Sign in to continue." };
-  const response = await laravel("_nevela/assistant", { method: "POST", body: { message, ...(conversation ? { conversation } : {}) } });
+  const response = await laravel("_nevela/assistant", { method: "POST", body: { message, ...(conversation ? { conversation } : {}), ...(files.length > 0 ? { files } : {}) } });
   return response.ok ? { ok: true, data: response.body as AssistantConversation } : failed(response);
 }
 
