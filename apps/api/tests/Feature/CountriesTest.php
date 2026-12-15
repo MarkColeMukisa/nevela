@@ -32,7 +32,9 @@ class CountriesTest extends TestCase
         AuthMail::$outbox = [];
         is_dir(storage_path('framework/testing')) || mkdir(storage_path('framework/testing'), 0775, true);
         $this->database = storage_path('framework/testing/countries-'.bin2hex(random_bytes(4)).'.mmdb');
-        config(['nevela.security.countries.database' => $this->database]);
+        // Whatever MaxMind settings the machine's .env has, and never a real download.
+        config(['nevela.security.countries.database' => $this->database, 'nevela.security.countries.maxmind' => ['account' => null, 'key' => null]]);
+        Http::preventStrayRequests();
         Geo::forget();
     }
 
