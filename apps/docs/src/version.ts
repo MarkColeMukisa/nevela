@@ -13,11 +13,11 @@ export const RELEASE_URL = "/reference/changelog/";
  * the version beside it can never disagree with the version in package.json. Both the
  * hero pill and the site banner read it.
  */
-export const RELEASE_HEADLINE = "Connect Claude or ChatGPT to your app by signing in, no key to paste";
+export const RELEASE_HEADLINE = "An AI assistant in the dashboard that reads and changes your records";
 
 /** The banner across the top of every page. Points at what the release added. */
 export const RELEASE_BANNER = {
-  text: "New: connect Claude, ChatGPT or Claude Code to your app with just its address: sign in, approve, done.",
-  href: "/guides/ai-agents/#by-signing-in",
-  label: "AI agents",
+  text: "New: an assistant in every dashboard. Ask in plain words; it shows what it found and waits for your yes before changing anything.",
+  href: "/guides/assistant/",
+  label: "Assistant",
 };

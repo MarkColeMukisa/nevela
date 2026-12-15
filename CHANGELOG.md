@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-15
+
+_An AI assistant in the dashboard that reads and changes your records_
+
 ### Added
 
 - An assistant in the dashboard, for staff: ask in plain words and it reads and changes records with the MCP server's tools, through the API as the person asking. Every change it wants to make is shown in the chat with its exact fields and waits for a yes; "confirm it's you" stays with the person. Conversations are kept per person. A button in the bottom-right corner of every dashboard page opens it in a panel; the chat shows what each tool found as a table, a record or a number, counts the steps the API refused, takes CSV and text files, and takes dictation where the browser can. Groq by default (set `GROQ_API_KEY`), or any provider laravel/ai supports with `NEVELA_ASSISTANT_PROVIDER`. See [Assistant](apps/docs/src/content/docs/guides/assistant.md).
@@ -1247,7 +1251,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.52.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.53.0...HEAD
+[0.53.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.52.0...v0.53.0
 [0.52.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.51.0...v0.52.0
 [0.51.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.50.0...v0.51.0
 [0.50.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.49.0...v0.50.0
