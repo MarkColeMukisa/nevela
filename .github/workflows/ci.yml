@@ -752,6 +752,10 @@ jobs:
           mcp '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"count_records","arguments":{"resource":"products"}}}' | tee /dev/stderr | grep -q '\\"count\\":100'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/auth/me -H 'Accept: application/json' -H "Authorization: Bearer $agent")" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/api/mcp -H 'Accept: application/json, text/event-stream' -H 'Content-Type: application/json' -H "Authorization: Bearer $token" -d '{"jsonrpc":"2.0","id":4,"method":"tools/list","params":{}}')" = 403
+          # Without a key, it says where to sign in, and that address answers (OAuth for AI apps).
+          curl -s -D - -o /dev/null -X POST http://127.0.0.1:8000/api/mcp -H 'Accept: application/json' -H 'Content-Type: application/json' -d '{}' | tee /dev/stderr | grep -qi 'resource_metadata="http://127.0.0.1:8000/.well-known/oauth-protected-resource/api/mcp"'
+          curl -s http://127.0.0.1:8000/.well-known/oauth-protected-resource/api/mcp | grep -q '"authorization_servers"'
+          curl -s http://127.0.0.1:8000/.well-known/oauth-authorization-server | grep -q '"registration_endpoint":"http:\\/\\/127.0.0.1:8000\\/api\\/oauth\\/register"'
 
   tutorials:
     # Each tutorial in the docs, done for real: examples/<name>/steps.sh holds its commands
