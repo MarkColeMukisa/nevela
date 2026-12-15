@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-15
+
+_Connect Claude or ChatGPT to your app by signing in, no key to paste_
+
 ### Added
 
 - Connect an AI app to the MCP server by signing in: Claude, ChatGPT and Claude Code need only the address. The app is sent to the dashboard's new Connect page, where a staff member sees which app is asking and where it sends them back to, chooses whether it may change records, confirms it's them and is emailed. The app gets an agent key, so every rule for keys applies. OAuth 2.1 with PKCE and dynamic client registration, served by Nevela itself (no Passport). See [AI agents](apps/docs/src/content/docs/guides/ai-agents.md#by-signing-in).
@@ -1231,7 +1235,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.51.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.52.0...HEAD
+[0.52.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.51.0...v0.52.0
 [0.51.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.50.0...v0.51.0
 [0.50.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.49.0...v0.50.0
 [0.49.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.48.1...v0.49.0
