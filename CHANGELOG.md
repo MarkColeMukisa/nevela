@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-15
+
+_Sign-ins checked by country, wherever the app is hosted_
+
 ### Added
 
 - Countries in the suspicious sign-in checks. A sign-in from a country the account has never signed in from adds 20, and another country than its last sign-in within the hour adds 30. Countries are told by MaxMind's free GeoLite2 Country database beside the app, which works wherever it is hosted: set `MAXMIND_ACCOUNT_ID` and `MAXMIND_LICENSE_KEY`, run `nevela countries` once, and the scheduler keeps it current twice a week. Where there is no database, Cloudflare's `CF-IPCountry` header is used as before. With neither, there are no country checks. See [Countries](apps/docs/src/content/docs/guides/security.md#countries).
@@ -1203,7 +1207,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.49.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.50.0...HEAD
+[0.50.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.49.0...v0.50.0
 [0.49.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.48.1...v0.49.0
 [0.48.1]: https://github.com/MarkColeMukisa/nevela/compare/v0.48.0...v0.48.1
 [0.48.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.47.1...v0.48.0
