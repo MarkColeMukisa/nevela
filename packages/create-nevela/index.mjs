@@ -987,6 +987,18 @@ async function main() {
           'SOCIAL_AUTH_ENABLED=false\nGOOGLE_CLIENT_ID=\nGOOGLE_CLIENT_SECRET=\nGITHUB_CLIENT_ID=\nGITHUB_CLIENT_SECRET=\n',
       );
     }
+    // The assistant (staff ask in plain words, a model reads and changes records): on, and needs a model's key.
+    // Groq by default, which has a free tier; another provider is NEVELA_ASSISTANT_PROVIDER and its own key.
+    for (const file of [env, `${env}.example`]) {
+      if (fs.existsSync(file) && !/^GROQ_API_KEY=/m.test(fs.readFileSync(file, 'utf8'))) {
+        fs.appendFileSync(
+          file,
+          '\n# The assistant: https://nevela-docs.vercel.app/guides/assistant/\n' +
+            "# Groq by default (free tier: https://console.groq.com/keys). Another provider: NEVELA_ASSISTANT_PROVIDER=anthropic and ANTHROPIC_API_KEY.\n" +
+            'GROQ_API_KEY=\n',
+        );
+      }
+    }
     // After Google or GitHub, the API sends the browser back into the mobile app by its own address.
     // It only does that for addresses it was told about, and this is the app's.
     if (hasMobile && fs.existsSync(env) && !/^NEVELA_APP_REDIRECTS=/m.test(fs.readFileSync(env, 'utf8'))) {

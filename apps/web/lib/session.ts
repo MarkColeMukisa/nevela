@@ -24,6 +24,8 @@ export interface SessionUser {
    * rule, the same for every app. Missing from an API older than 0.41: taken as staff.
    */
   staff?: boolean;
+  /** Whether the dashboard's assistant is theirs: staff, where the app has it on. Missing from an API older than 0.53. */
+  assistant?: boolean;
   emailVerified: boolean;
   twoFactorEnabled: boolean;
   /** The key of the profile picture (an optimised upload), or null. Show it with fileUrl(). */

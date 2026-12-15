@@ -8,6 +8,18 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+### Added
+
+- An assistant in the dashboard, for staff: ask in plain words and it reads and changes records with the MCP server's tools, through the API as the person asking. Every change it wants to make is shown in the chat with its exact fields and waits for a yes; "confirm it's you" stays with the person. Conversations are kept per person. A button in the bottom-right corner of every dashboard page opens it in a panel; the chat shows what each tool found as a table, a record or a number, counts the steps the API refused, takes CSV and text files, and takes dictation where the browser can. Groq by default (set `GROQ_API_KEY`), or any provider laravel/ai supports with `NEVELA_ASSISTANT_PROVIDER`. See [Assistant](apps/docs/src/content/docs/guides/assistant.md).
+- The activity log says when the assistant made a change: "Ada, via Assistant, updated an order".
+- `NEVELA_ASSISTANT`, `NEVELA_ASSISTANT_PROVIDER`, `NEVELA_ASSISTANT_MODEL` and `NEVELA_ASSISTANT_WRITES`. New apps get `GROQ_API_KEY=` in `apps/api/.env` to fill in. Run `php nevela migrate` for the conversation tables.
+- `auth/me` says whether the person has the assistant (`user.assistant`).
+
+### Changed
+
+- The Laravel package requires `laravel/ai`.
+- A request the MCP server or the assistant makes inside the API never carries the person's "confirm it's you" header, so a confirmation made for something else can't be used by an agent.
+
 ## [0.52.0] - 2026-12-15
 
 _Connect Claude or ChatGPT to your app by signing in, no key to paste_

@@ -17,6 +17,7 @@ import {
   ShieldBanIcon,
   ShieldCheckIcon,
   ShieldIcon,
+  SparklesIcon,
   TagsIcon,
   Trash2Icon,
   UserCircleIcon,
@@ -126,6 +127,7 @@ export function DashboardSidebar({
   isAdmin = false,
   access = { users: false, roles: false, deleted: false },
   trash = false,
+  assistant = false,
   user,
 }: {
   appName: string;
@@ -140,6 +142,8 @@ export function DashboardSidebar({
   access?: { users: boolean; roles: boolean; deleted?: boolean; activity?: boolean; blocked?: boolean };
   /** Whether this person may delete anything, and so has a trash to look in. */
   trash?: boolean;
+  /** Whether this person has the assistant: staff, where the app has it on. */
+  assistant?: boolean;
   user: DashboardUser;
 }) {
   const pathname = usePathname();
@@ -156,6 +160,7 @@ export function DashboardSidebar({
   const content = contentEntries(rest);
   const manage: NavEntry[] = [
     { href: "/dashboard/account", label: "Account", icon: UserCircleIcon },
+    ...(assistant ? [{ href: "/dashboard/assistant", label: "Assistant", icon: SparklesIcon }] : []),
     ...folder("People", UsersIcon, [
       ...(access.users ? [{ href: "/dashboard/access/users", label: "Users", icon: UsersIcon }] : []),
       ...(access.roles ? [{ href: "/dashboard/access/roles", label: "Roles", icon: ShieldCheckIcon }] : []),

@@ -73,6 +73,7 @@ export default defineConfig({
             { label: "Deleted accounts", slug: "guides/deleted-accounts" },
             { label: "The trash", slug: "guides/trash" },
             { label: "Notifications", slug: "guides/notifications" },
+            { label: "Assistant", slug: "guides/assistant" },
             { label: "AI agents (MCP)", slug: "guides/ai-agents" },
             { label: "Seeding data", slug: "guides/seeding" },
             { label: "Updating and upgrading", slug: "guides/updating" },

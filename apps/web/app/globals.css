@@ -239,9 +239,28 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/*
+ * A box that scrolls but never shows a bar: the assistant's conversation, where a bar beside
+ * the messages is clutter. Wheel, touch and keys still scroll it.
+ */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  /*
+   * Scrollbars, as Grit has them: thin, no track, and a thumb a shade off the page, so a
+   * long page still says it scrolls without a grey bar down its side.
+   */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 22%, transparent) transparent;
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;

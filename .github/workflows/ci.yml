@@ -755,6 +755,9 @@ jobs:
           # Without a key, it says where to sign in, and that address answers (OAuth for AI apps).
           curl -s -D - -o /dev/null -X POST http://127.0.0.1:8000/api/mcp -H 'Accept: application/json' -H 'Content-Type: application/json' -d '{}' | tee /dev/stderr | grep -qi 'resource_metadata="http://127.0.0.1:8000/.well-known/oauth-protected-resource/api/mcp"'
           curl -s http://127.0.0.1:8000/.well-known/oauth-protected-resource/api/mcp | grep -q '"authorization_servers"'
+          # The dashboard's assistant is on, for staff, and says it needs a model's key until one is set.
+          curl -s http://127.0.0.1:8000/api/_nevela/assistant -H 'Accept: application/json' -H "Authorization: Bearer $token" | tee /dev/stderr | grep -q '"keyVariable":"GROQ_API_KEY"'
+          grep -q '^GROQ_API_KEY=' .env
           curl -s http://127.0.0.1:8000/.well-known/oauth-authorization-server | grep -q '"registration_endpoint":"http:\\/\\/127.0.0.1:8000\\/api\\/oauth\\/register"'
 
   tutorials:
