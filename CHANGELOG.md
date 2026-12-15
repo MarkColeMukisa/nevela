@@ -8,6 +8,21 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+### Added
+
+- An MCP server in every app, at `/api/mcp`: Claude, ChatGPT, Cursor and any other MCP client can read and change the app's records. A few tools take the resource by name (list, count, read, create, create many, update, delete, run an action), and each goes through the API's own routes, so permissions, validation, the rate limit and the activity log apply as in the dashboard. See [AI agents](apps/docs/src/content/docs/guides/ai-agents.md).
+- Agent keys, for staff, made under Account → AI agents on the web and the phone, or with `nevela agent-key`. A key acts as its person, works only at the MCP server, is read-only unless made otherwise, and lasts 90 days (30 for an administrator). Changing or resetting the password, "That wasn't me" and closing the account end every key; signing out of other devices doesn't. Making one asks you to confirm it's you, and emails you.
+- The activity log says when an agent made a change: "Ada, via Claude, created 20 contacts".
+- `NEVELA_MCP`, `NEVELA_MCP_WRITES`, `NEVELA_MCP_KEY_DAYS`, `NEVELA_MCP_ADMIN_KEY_DAYS` and `NEVELA_MCP_INSTRUCTIONS`.
+
+### Changed
+
+- The Laravel package requires `laravel/mcp`.
+
+### Fixed
+
+- `nevela countries` is a command the `nevela` launchers know, as the 0.50.0 docs said.
+
 ## [0.50.0] - 2026-12-15
 
 _Sign-ins checked by country, wherever the app is hosted_

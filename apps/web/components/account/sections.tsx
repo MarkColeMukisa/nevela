@@ -24,7 +24,7 @@ interface Props {
   socialProviders: SocialProvider[];
 }
 
-function Section({ id, title, description, children }: { id: string; title: string; description: string; children: React.ReactNode }) {
+export function Section({ id, title, description, children }: { id: string; title: string; description: string; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-8 rounded-[calc(var(--radius)+4px)] border border-border bg-surface">
       <div className="grid gap-6 p-6 md:grid-cols-[minmax(0,15rem)_1fr] md:gap-10">
@@ -40,7 +40,7 @@ function Section({ id, title, description, children }: { id: string; title: stri
   );
 }
 
-function Badge({ on, children }: { on: boolean; children: React.ReactNode }) {
+export function Badge({ on, children }: { on: boolean; children: React.ReactNode }) {
   return (
     <span className={cn("inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium", on ? "bg-success/10 text-success" : "bg-surface-muted text-foreground-muted")}>
       {on && <CheckIcon className="size-3.5" />}

@@ -48,7 +48,8 @@ export default function Settings() {
         <Heading>Security</Heading>
         <Card>
           <Row icon="key-outline" label="Two-step sign-in" detail="Authenticator and codes, and removing passkeys" onPress={() => router.push("/security")} />
-          <Row icon="phone-portrait-outline" label="Devices" detail="Where you are signed in, and signing one out" onPress={() => router.push("/devices")} last />
+          <Row icon="phone-portrait-outline" label="Devices" detail="Where you are signed in, and signing one out" onPress={() => router.push("/devices")} last={!staff} />
+          {staff ? <Row icon="sparkles-outline" label="AI agents" detail="Keys for Claude, ChatGPT and other AI agents" onPress={() => router.push("/agents")} last /> : null}
         </Card>
       </View>
 

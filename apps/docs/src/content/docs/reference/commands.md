@@ -440,6 +440,20 @@ Fetches MaxMind's free GeoLite2 Country database, for the [country checks](/guid
 |---|---|
 | `--force` | Download even when the copy here is current. |
 
+## nevela agent-key
+
+```sh
+nevela agent-key ada@example.com --name=Claude --writes
+```
+
+Makes a key an AI agent connects to the app's [MCP server](/guides/ai-agents/) with, acting as that person, and prints it once. The person must be staff. People make their own under Account → AI agents; this is for someone with access to the server.
+
+| Option | Meaning |
+|---|---|
+| `--name` | What the key is called, as the activity log shows it: "via Claude". `Agent` unless given. |
+| `--writes` | It may create, change and delete records. Read-only without it. |
+| `--days` | How many days it lasts, up to `NEVELA_MCP_KEY_DAYS` (`NEVELA_MCP_ADMIN_KEY_DAYS` for an administrator). |
+
 ## nevela publish
 
 ```sh

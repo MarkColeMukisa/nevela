@@ -26,6 +26,8 @@ export interface ActivityEntry {
   url: string | null;
   /** Who did it. Null name: their account has since been removed. */
   user: { id: string; name: string | null } | null;
+  /** The AI agent it was done through (its agent key's name), when not by the person themselves. */
+  via?: string | null;
   /** The last of it, ISO 8601. */
   at: string;
   startedAt: string;

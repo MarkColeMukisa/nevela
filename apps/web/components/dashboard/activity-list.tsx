@@ -26,7 +26,8 @@ export function ActivityList({ entries, you }: { entries: ActivityEntry[]; you?:
     <ul className="flex flex-col">
       {entries.map((entry) => {
         const Icon = ICONS[entry.action];
-        const who = entry.user === null ? "Someone" : entry.user.id === you ? "You" : (entry.user.name ?? "A removed account");
+        const person = entry.user === null ? "Someone" : entry.user.id === you ? "You" : (entry.user.name ?? "A removed account");
+        const who = entry.via ? `${person}, via ${entry.via},` : person;
         const what = describe(entry);
         return (
           <li key={entry.id} className="flex items-start gap-3 border-b py-3 first:pt-0 last:border-b-0 last:pb-0">
