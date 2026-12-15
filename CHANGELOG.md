@@ -8,6 +8,11 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+### Added
+
+- Connect an AI app to the MCP server by signing in: Claude, ChatGPT and Claude Code need only the address. The app is sent to the dashboard's new Connect page, where a staff member sees which app is asking and where it sends them back to, chooses whether it may change records, confirms it's them and is emailed. The app gets an agent key, so every rule for keys applies. OAuth 2.1 with PKCE and dynamic client registration, served by Nevela itself (no Passport). See [AI agents](apps/docs/src/content/docs/guides/ai-agents.md#by-signing-in).
+- A request to `/api/mcp` without a key answers 401 with where to sign in (`WWW-Authenticate` with `resource_metadata`), as MCP clients expect. Run `php nevela migrate` for the two tables that remember connected apps.
+
 ## [0.51.0] - 2026-12-15
 
 _Connect Claude and other AI agents to your app over MCP_

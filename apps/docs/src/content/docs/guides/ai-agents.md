@@ -3,9 +3,9 @@ title: "AI agents (MCP)"
 description: "Connect Claude, ChatGPT, Cursor or any MCP client to your app: agent keys, what an agent can do, what keeps it in bounds, and testing it on your own machine."
 ---
 
-Every Nevela app has an MCP server at `/api/mcp`. MCP is the standard AI apps use to reach other software, so Claude, ChatGPT, Cursor and the rest can read and change your app's records once someone gives them a key: "add these 20 contacts", "how many orders came in this week", "mark the unpaid ones from March as overdue".
+Every Nevela app has an MCP server at `/api/mcp`. MCP is the standard AI apps use to reach other software, so Claude, ChatGPT, Cursor and the rest can read and change your app's records once someone connects them: "add these 20 contacts", "how many orders came in this week", "mark the unpaid ones from March as overdue".
 
-There is nothing to install. Run `php nevela migrate` once after upgrading, for the activity log's new column.
+There is nothing to install. Run `php nevela migrate` once after upgrading, for the activity log's new column and the tables that remember connected apps.
 
 ## Agent keys
 
@@ -45,13 +45,32 @@ The last five are listed only for a key that may change records. Every tool goes
 
 The address is your API's, with `/api/mcp`: `https://api.example.com/api/mcp`. Account → AI agents shows it.
 
-**Claude Code** (on the same machine as the app, or any):
+### By signing in
+
+Most AI apps need only the address. Add it as a custom connector in Claude or ChatGPT on the web, or in Claude Code:
+
+```sh
+claude mcp add --transport http my-app https://api.example.com/api/mcp
+```
+
+then run `/mcp` in Claude Code and choose the server to sign in. The AI app finds out how to sign in from the server itself (OAuth, as the MCP standard has it), and sends you to the dashboard's **Connect** page. There you sign in as usual and see which app is asking and which site it will send you back to. Choose whether it may change records, confirm it's you, and you're returned to the AI app, connected.
+
+What the app gets is an agent key like any other, named after it ("Claude (claude.ai)"). Everything under [Agent keys](#agent-keys) applies: it is listed under Account → AI agents to revoke, ends after 90 days (30 for an administrator), and you are emailed when it is made. Only staff can connect an app.
+
+- An app's name is only what it says it is, so the Connect page names the site it sends you back to. Only connect if you started from that site.
+- An app registers itself before it connects. Its return address must be `https`, or `http` on the same machine (Claude Code and Cursor use that). Each code it is given works once, for five minutes, and only with the secret it started with (PKCE). If a code is used twice, the key it gave is ended.
+- In a project with a separate admin app, the Connect page is in the admin. Where the admin asks staff to turn on two-step sign-in first, do that, then connect again from the AI app. An app with no dashboard (phone only) can't connect this way: make a key instead.
+- Behind a proxy or tunnel that ends `https`, the server reads `X-Forwarded-Proto` to give the AI app `https` addresses.
+
+### With a key
+
+For a client that doesn't sign in, or for a script, make a key under Account → AI agents and send it as a bearer token. **Claude Code**:
 
 ```sh
 claude mcp add --transport http my-app https://api.example.com/api/mcp --header "Authorization: Bearer <key>"
 ```
 
-**Claude, ChatGPT and other apps on the web** add it as a custom connector, with the key sent as a bearer token. Their servers make the calls, so the app must be on a public `https` address.
+Claude, ChatGPT and other apps on the web make their calls from their own servers, so the app must be on a public `https` address however they connect.
 
 ### Testing on your own machine
 
