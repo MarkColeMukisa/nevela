@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-15
+
+_Connect Claude and other AI agents to your app over MCP_
+
 ### Added
 
 - An MCP server in every app, at `/api/mcp`: Claude, ChatGPT, Cursor and any other MCP client can read and change the app's records. A few tools take the resource by name (list, count, read, create, create many, update, delete, run an action), and each goes through the API's own routes, so permissions, validation, the rate limit and the activity log apply as in the dashboard. See [AI agents](apps/docs/src/content/docs/guides/ai-agents.md).
@@ -1222,7 +1226,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.50.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.51.0...HEAD
+[0.51.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.50.0...v0.51.0
 [0.50.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.49.0...v0.50.0
 [0.49.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.48.1...v0.49.0
 [0.48.1]: https://github.com/MarkColeMukisa/nevela/compare/v0.48.0...v0.48.1

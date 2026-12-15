@@ -13,11 +13,11 @@ export const RELEASE_URL = "/reference/changelog/";
  * the version beside it can never disagree with the version in package.json. Both the
  * hero pill and the site banner read it.
  */
-export const RELEASE_HEADLINE = "Sign-ins checked by country, wherever the app is hosted";
+export const RELEASE_HEADLINE = "Connect Claude and other AI agents to your app over MCP";
 
 /** The banner across the top of every page. Points at what the release added. */
 export const RELEASE_BANNER = {
-  text: "New: a free country database flags sign-ins from a new country, on any host.",
-  href: "/guides/security/#countries",
-  label: "Countries",
+  text: "New: an MCP server in every app, so Claude, ChatGPT and Cursor can work with your records.",
+  href: "/guides/ai-agents/",
+  label: "AI agents",
 };
