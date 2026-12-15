@@ -428,6 +428,18 @@ Fetches the current list of throwaway email domains, which a form with [`"email"
 |---|---|
 | `--url=` | Fetch the list from somewhere else: one domain a line. |
 
+## nevela countries
+
+```sh
+nevela countries
+```
+
+Fetches MaxMind's free GeoLite2 Country database, for the [country checks](/guides/security/#countries) on sign-ins, once `MAXMIND_ACCOUNT_ID` and `MAXMIND_LICENSE_KEY` are set. It is kept in the app's `storage/app/nevela`. A copy that is current isn't downloaded again, and if what comes back isn't the database, the copy in use is left alone. The scheduler runs it twice a week.
+
+| Option | Meaning |
+|---|---|
+| `--force` | Download even when the copy here is current. |
+
 ## nevela publish
 
 ```sh
@@ -500,6 +512,7 @@ A new app's scheduler runs these by itself, once Laravel's one cron line is on t
 | 03:50 | `nevela artisan nevela:prune-sessions`: removes sign-ins that have ended and access tokens that have expired, and the phones registered with them for push notifications. |
 | 03:55 | Removes notifications and activity older than they are kept. See [Notifications](/guides/notifications/). |
 | 04:10 | Looks up the latest release of Nevela, so the bell can say when there is a newer one. |
+| Mondays and Thursdays, 04:20 | [`nevela countries`](#nevela-countries), once MaxMind's settings are there. |
 
 `nevela new` finishes a new app with `php artisan nevela:setup`: the key, the migrations and the generated files, and the blog, the starter account and the sample users unless `--no-blog`, `--no-user` or `--no-sample-users` leaves them out. There is no need to run it yourself.
 

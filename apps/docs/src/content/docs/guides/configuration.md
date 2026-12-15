@@ -54,6 +54,10 @@ The file is yours, and an upgrade never changes it. A setting it doesn't have ta
 | `security.exempt` | `NEVELA_EXEMPT`, comma separated | Addresses and ranges never blocked, such as an office. |
 | `security.suspicious.mode` | `monitor`, or `NEVELA_SUSPICIOUS_SIGN_INS` | [Suspicious sign-ins](/guides/security/#suspicious-sign-ins): `on` tells the person of a risky one with a "That wasn't me" link, `monitor` only records the scores, `off` records nothing. New apps set it to `on`. |
 | `security.suspicious.roles` | `ADMIN`: medium from `20`, high from `45` | Stricter levels for an account holding a role, by its name; the strictest of its roles applies. |
+| `security.countries.maxmind` | `MAXMIND_ACCOUNT_ID`, `MAXMIND_LICENSE_KEY` | A free GeoLite account, for the [country database](/guides/security/#countries) `nevela countries` fetches. |
+| `security.countries.database` | `storage/app/nevela/GeoLite2-Country.mmdb`, or `NEVELA_COUNTRY_DATABASE` | Where the country database is kept. |
+| `security.countries.header` | `CF-IPCountry`, or `NEVELA_COUNTRY_HEADER` | The header with the visitor's country, from the network in front. `''`: none is trusted. |
+| `security.countries.only` | none, or `NEVELA_COUNTRIES_ONLY` | The only countries the app serves (`UG,KE,TZ`). A sign-in from anywhere else counts as high. |
 | `security.codes.daily_limit` | `20`, or `NEVELA_WRONG_CODES_PER_DAY` | [Wrong sign-in codes](/guides/security/#wrong-sign-in-codes) for one account in a day before its codes stop for the day. `0`: no cap. |
 | `auth.confirm.access` | `false`, or `NEVELA_CONFIRM_ACCESS` | Whether changing who can sign in asks the person to [confirm it's them](/guides/authentication/#confirming-its-you-again) first. New apps set it to `true`. |
 | `auth.confirm.window` | `5`, or `NEVELA_CONFIRM_WINDOW` | Minutes one confirmation lets a sign-in go on changing who can sign in. |

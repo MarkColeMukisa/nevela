@@ -56,6 +56,14 @@ DATABASE_URL="$DATABASE_URL_DIRECT" php artisan migrate --force
 
 Without Neon, `php artisan migrate --force` is enough. If the app seeds, add `php artisan db:seed --force`: without `--force` it stops in production to ask, which a deploy can't answer, and fails.
 
+**The country database**, if you set `MAXMIND_ACCOUNT_ID` and `MAXMIND_LICENSE_KEY` for the [country checks](/guides/security/#countries): add it to the **build commands**, not the deploy commands:
+
+```sh
+php artisan nevela:countries || true
+```
+
+The build reads the environment's variables from the app's `.env`, so it has the MaxMind settings. Cloud's disk doesn't last between deploys and each replica has its own, so a copy fetched at deploy time reaches none of them, and one fetched in the build is in every replica. The scheduler's twice-weekly update only refreshes its own replica's copy. `|| true` keeps a build going if MaxMind can't be reached; the app then has no country checks until the next deploy. The copy is as old as the last deploy: deploy at least once a month, which GeoLite's licence asks. `php artisan nevela:status` shows whether it is there and how old it is.
+
 **The scheduler and a worker.** Switch on the scheduler for the application, and add a queue worker running `php artisan queue:work`. Nothing says so when they are missing, but things quietly stop:
 
 - **The scheduler** empties the trash each night, removes ended sign-ins, and sends the hourly digest of form notices.
