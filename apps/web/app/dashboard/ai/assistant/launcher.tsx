@@ -49,7 +49,7 @@ export function AssistantLauncher() {
   }, [open, meta, unavailable]);
 
   // The page has the whole of it already.
-  if (pathname === "/dashboard/assistant") return null;
+  if (pathname === "/dashboard/ai/assistant") return null;
 
   return (
     <>
@@ -144,7 +144,7 @@ function Panel({ state, meta, unavailable, onClose }: { state: AssistantState; m
                 <MessageSquarePlusIcon /> New
               </Button>
               <Button asChild variant="ghost" size="sm" className="h-8 text-xs" onClick={onClose}>
-                <Link href={`/dashboard/assistant?c=${encodeURIComponent(conversation.id)}`}>Open in Assistant</Link>
+                <Link href={`/dashboard/ai/assistant?c=${encodeURIComponent(conversation.id)}`}>Open in Assistant</Link>
               </Button>
             </>
           )}

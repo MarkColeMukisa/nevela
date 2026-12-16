@@ -13,6 +13,8 @@ import {
   KeyRoundIcon,
   LayoutDashboardIcon,
   MonitorSmartphoneIcon,
+  PlugIcon,
+  BookOpenIcon,
   ReceiptIcon,
   ShieldBanIcon,
   ShieldCheckIcon,
@@ -42,6 +44,7 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import type { DashboardLink } from "@/lib/dashboard-nav";
 import { resourceIcon } from "./resource-icon";
 import { SidebarSearch, type SearchTarget } from "./sidebar-search";
 import { UserAvatar, UserMenuItems, type DashboardUser } from "./user-menu";
@@ -127,23 +130,23 @@ export function DashboardSidebar({
   isAdmin = false,
   access = { users: false, roles: false, deleted: false },
   trash = false,
-  assistant = false,
+  ai = {},
   user,
 }: {
   appName: string;
   resources: NavResource[];
   /** The resources put first, under Home, as the phone app's tabs are (lib/layout.ts): a shop's orders and what it sells. */
   tabs?: { name: string; title: string; role: "orders" | "catalogue" | "chosen" }[];
-  /** Extra pages (see lib/dashboard-nav.ts), shown under "Platform". */
-  links?: Array<{ label: string; href: string; icon: string }>;
+  /** Extra pages (see lib/dashboard-nav.ts), shown under "Platform". One with children is a folder of them. */
+  links?: DashboardLink[];
   /** Whether to show the sections that manage the app itself. */
   isAdmin?: boolean;
   /** Which of the screens for managing people this person may open. */
   access?: { users: boolean; roles: boolean; deleted?: boolean; activity?: boolean; blocked?: boolean };
   /** Whether this person may delete anything, and so has a trash to look in. */
   trash?: boolean;
-  /** Whether this person has the assistant: staff, where the app has it on. */
-  assistant?: boolean;
+  /** The AI pages this person has: the assistant (and its knowledge base), and MCP for AI apps. Staff, where each is on. */
+  ai?: { assistant?: boolean; mcp?: boolean };
   user: DashboardUser;
 }) {
   const pathname = usePathname();
@@ -158,9 +161,16 @@ export function DashboardSidebar({
     ...first.map(({ tab, resource }) => resourceLink(resource, tab.title, tab.role === "orders" ? ReceiptIcon : tab.role === "catalogue" ? TagsIcon : resourceIcon(resource.icon))),
   ];
   const content = contentEntries(rest);
+  // One entry under Manage opens the AI hub; its pages are each only where their feature is on.
+  const hasAi = ai.assistant === true || ai.mcp === true;
+  const aiPages: SearchTarget[] = [
+    ...(ai.assistant ? [{ href: "/dashboard/ai/assistant", label: "Assistant", icon: SparklesIcon, section: "AI" }] : []),
+    ...(ai.mcp ? [{ href: "/dashboard/ai/mcp", label: "MCP", icon: PlugIcon, section: "AI" }] : []),
+    ...(ai.assistant ? [{ href: "/dashboard/ai/knowledge", label: "Knowledge", icon: BookOpenIcon, section: "AI" }] : []),
+  ];
   const manage: NavEntry[] = [
     { href: "/dashboard/account", label: "Account", icon: UserCircleIcon },
-    ...(assistant ? [{ href: "/dashboard/assistant", label: "Assistant", icon: SparklesIcon }] : []),
+    ...(hasAi ? [{ href: "/dashboard/ai", label: "AI", icon: SparklesIcon }] : []),
     ...folder("People", UsersIcon, [
       ...(access.users ? [{ href: "/dashboard/access/users", label: "Users", icon: UsersIcon }] : []),
       ...(access.roles ? [{ href: "/dashboard/access/roles", label: "Roles", icon: ShieldCheckIcon }] : []),
@@ -174,20 +184,25 @@ export function DashboardSidebar({
     // For whoever runs the app: the API its resources make, to build on.
     ...(isAdmin ? [{ href: "/dashboard/api", label: "API", icon: CodeIcon }] : []),
   ];
-  const platformLinks: NavLink[] = links.map((link) => ({
+  const toLink = (link: DashboardLink & { href: string }): NavLink => ({
     href: link.href,
     label: link.label,
     icon: resourceIcon(link.icon),
     external: link.href.startsWith("/api/") || /^https?:\/\//.test(link.href),
-  }));
-  const platform = platformLinks.length > 3 ? folder("Platform", CodeIcon, platformLinks) : platformLinks;
+  });
+  const hasHref = (link: DashboardLink): link is DashboardLink & { href: string } => typeof link.href === "string";
+  const platformLinks: NavEntry[] = links.flatMap((link) =>
+    link.children ? folder(link.label, resourceIcon(link.icon), link.children.filter(hasHref).map(toLink)) : hasHref(link) ? [toLink(link)] : [],
+  );
+  // Many loose links fold into one entry; an app's own folders keep theirs.
+  const platform = platformLinks.length > 3 && !platformLinks.some(isFolder) ? folder("Platform", CodeIcon, platformLinks as NavLink[]) : platformLinks;
 
   // The search finds everything, folded or not, and the account's own pages and saved views too.
   const flat = (entries: NavEntry[], section?: string): SearchTarget[] =>
     entries.flatMap((entry) => (isFolder(entry) ? flat(entry.children, entry.label) : [{ href: entry.href, label: entry.label, icon: entry.icon, section, external: entry.external }]));
   const views = resources.flatMap((resource) => (resource.views ?? []).map((view) => ({ href: `/dashboard/${resource.slug}?${view.query}`, label: view.name, icon: BookmarkIcon, section: resource.pluralLabel })));
   const searchGroups = [
-    { heading: "Go to", targets: [...flat(home), ...flat(content)] },
+    { heading: "Go to", targets: [...flat(home), ...flat(content), ...aiPages] },
     { heading: "Saved views", targets: views },
     {
       heading: "Manage",

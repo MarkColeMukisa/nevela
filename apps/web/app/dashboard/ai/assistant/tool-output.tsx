@@ -16,6 +16,7 @@ const TOOLS: Record<string, string> = {
   update_record: "Change a record",
   delete_record: "Delete a record",
   run_action: "Run an action",
+  search_knowledge: "Searched the knowledge base",
 };
 
 export function toolLabel(name: string): string {
@@ -25,7 +26,8 @@ export function toolLabel(name: string): string {
 /** The tool and the resource it was about: "Listed records: orders". */
 export function toolTitle(call: { name: string; arguments: Record<string, unknown> }): string {
   const resource = call.arguments.resource;
-  return toolLabel(call.name) + (typeof resource === "string" ? `: ${resource}` : "");
+  const query = call.arguments.query;
+  return toolLabel(call.name) + (typeof resource === "string" ? `: ${resource}` : typeof query === "string" ? ` for “${query}”` : "");
 }
 
 /** The arguments a tool was given, as a person reads them: the JSON text the model sends, unpacked. */
@@ -100,6 +102,10 @@ export function ToolOutput({ call }: { call: AssistantToolCall }) {
   // describe_resource: the first call of most jobs, and forty lines of JSON printed raw.
   if (typeof body.name === "string" && body.fields && typeof body.fields === "object" && !Array.isArray(body.fields)) {
     return <Fields title={title} fields={body.fields as Record<string, { kind?: string; required?: boolean; readOnly?: boolean }>} />;
+  }
+  // search_knowledge: which documents it read, and what they said.
+  if (Array.isArray(body.passages)) {
+    return <Table title={title} rows={body.passages as Record<string, unknown>[]} />;
   }
   if (Array.isArray(body.resources)) {
     return <Table title={title} rows={(body.resources as Record<string, unknown>[]).map(({ name, label, group }) => ({ name, label, group }))} />;

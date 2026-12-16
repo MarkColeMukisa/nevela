@@ -26,6 +26,8 @@ export interface SessionUser {
   staff?: boolean;
   /** Whether the dashboard's assistant is theirs: staff, where the app has it on. Missing from an API older than 0.53. */
   assistant?: boolean;
+  /** Whether they may connect AI apps to the MCP server: staff, where the app has it on. Missing from an API older than 0.54. */
+  mcp?: boolean;
   emailVerified: boolean;
   twoFactorEnabled: boolean;
   /** The key of the profile picture (an optimised upload), or null. Show it with fileUrl(). */

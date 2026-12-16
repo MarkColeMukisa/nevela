@@ -3,7 +3,7 @@ title: "Assistant"
 description: "The dashboard's AI assistant: staff ask in plain words and it reads and changes records as them, with every change approved in the chat. Groq by default, or any provider laravel/ai supports."
 ---
 
-Every Nevela app with a dashboard has an assistant: **Assistant** under Manage in the sidebar, and a button in the bottom-right corner of every dashboard page that opens it in a panel over the page. Staff ask in plain words, "how many orders came in this week?", "add these 20 contacts", "mark the unpaid ones from March as overdue", and a model does it with the app's records.
+Every Nevela app with a dashboard has an assistant: **AI → Assistant** (AI is under Manage in the sidebar), and a button in the bottom-right corner of every dashboard page that opens it in a panel over the page. Staff ask in plain words, "how many orders came in this week?", "add these 20 contacts", "mark the unpaid ones from March as overdue", and a model does it with the app's records.
 
 It is on out of the box. All it needs is a model's key: add one to `apps/api/.env` and restart the API.
 
@@ -11,7 +11,9 @@ It is on out of the box. All it needs is a model's key: add one to `apps/api/.en
 GROQ_API_KEY=gsk_...
 ```
 
-[Groq](https://console.groq.com/keys) is the default because it is fast and has a free tier. Run `php nevela migrate` once after upgrading, for the tables that keep conversations.
+[Groq](https://console.groq.com/keys) is the default because it is fast and has a free tier. Run `php nevela migrate` once after upgrading, for the tables that keep conversations and the knowledge base.
+
+To check the key and model work before anyone asks a question, press **Test** on **AI → MCP**. It asks the model one tiny question and says whether it answered, and if not, which part is wrong: a refused key, a model the provider doesn't know, no credits, or no connection.
 
 ## What it can do
 
@@ -33,6 +35,16 @@ It uses the same tools as the [MCP server](/guides/ai-agents/#what-an-agent-can-
 The answer arrives whole when the turn is done, not step by step as it works.
 
 The assistant is for staff, as [agent keys](/guides/ai-agents/#agent-keys) are. Customers don't see it. Each person sees only their own conversations.
+
+## Knowledge
+
+The assistant reads the records already. **AI → Knowledge** is for everything else: a refund policy, a handbook, a price list, what a status means here. Add a document and the assistant searches it when a question needs it, and says which document the answer came from.
+
+- **Upload or paste.** PDF, text, Markdown, CSV and JSON files are read in the browser, so you see the text the assistant will get before you save it. Save Word files and spreadsheets as PDF or CSV first. A scanned PDF is pictures of words with no text to read: run it through OCR first.
+- **Up to 400,000 characters a document** (about 65,000 words). A longer one is refused rather than cut; split it.
+- **It searches by keyword, not meaning.** Each document is kept in passages of a few paragraphs, and a search finds the ones holding the most of the asked words. **Try a question** on the page runs the same search, so a question that finds nothing there finds nothing for the assistant either.
+- **Documents are for every member of staff** who uses the assistant, and only staff. Don't add anything some staff shouldn't read.
+- **AI apps connected over [MCP](/guides/ai-agents/) search it too**, with the same `search_knowledge` tool, once there is a document in it. Every agent key belongs to a member of staff, so the same people can read it.
 
 ## Another provider
 

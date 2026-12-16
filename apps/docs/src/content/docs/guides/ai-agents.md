@@ -35,6 +35,7 @@ A few tools, each taking the resource by name. One set for every resource keeps 
 | `list_resources` | What the app keeps that the person may see, and what they may do to each. |
 | `describe_resource` | A resource's fields, its choices, how its lists can be searched, filtered and sorted, and its actions. |
 | `list_records`, `get_record`, `count_records` | Find and read records, with the same search, filters and sorting as the dashboard. |
+| `search_knowledge` | Passages from the documents staff added to the [knowledge base](/guides/assistant/#knowledge). Listed only once there is a document in it. |
 | `create_record`, `create_records` | Create one, or many at once (all or none). |
 | `update_record`, `delete_record` | Change or delete one. Deleted records go to the [trash](/guides/trash/). |
 | `run_action` | One of a resource's [actions](/guides/actions/). |
@@ -43,7 +44,9 @@ The last five are listed only for a key that may change records. Every tool goes
 
 ## Connecting
 
-The address is your API's, with `/api/mcp`: `https://api.example.com/api/mcp`. Account → AI agents shows it.
+The address is your API's, with `/api/mcp`: `https://api.example.com/api/mcp`. The dashboard's **AI → MCP** page shows it with a copy button and a **Test** button (it checks the server answers at that address, and that the assistant's model replies), with the steps for Claude, ChatGPT and Claude Code, what a connection may do, and a link to the connected apps.
+
+It's the API's public address: `APP_URL` with `/api/mcp`, never the host the dashboard happens to call the API on, which in production is often an internal one. When the API is reached from outside on another address, set `NEVELA_MCP_URL` to the full one, such as `https://api.example.com/api/mcp`. Signing in from an AI app then names that host too, so the two agree. The MCP page says when the address is one only your machine can reach.
 
 ### By signing in
 
@@ -80,7 +83,7 @@ Clients that run on your machine, like Claude Code and Cursor, can use `http://l
 cloudflared tunnel --url http://localhost:8000
 ```
 
-It prints an `https://….trycloudflare.com` address that reaches your machine until you stop it. Expose and ngrok do the same.
+It prints an `https://….trycloudflare.com` address that reaches your machine until you stop it. Expose and ngrok do the same. Set `NEVELA_MCP_URL=https://….trycloudflare.com/api/mcp` while it runs, so the MCP page shows the address to paste.
 
 ## Settings
 
@@ -91,3 +94,4 @@ It prints an `https://….trycloudflare.com` address that reaches your machine u
 | `NEVELA_MCP_KEY_DAYS` | `90` | The most days a key lasts. `0`: as long as its person chooses. |
 | `NEVELA_MCP_ADMIN_KEY_DAYS` | `30` | The same, for an administrator's keys. |
 | `NEVELA_MCP_INSTRUCTIONS` | | Added to what the server tells an agent about the app: "Prices are in UGX. Never delete customers." |
+| `NEVELA_MCP_URL` | `APP_URL` with `/api/mcp` | The address AI apps connect to, as the MCP page shows it and sign-in names it. Set it when the API is reached from outside on another address. |
