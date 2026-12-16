@@ -13,11 +13,11 @@ export const RELEASE_URL = "/reference/changelog/";
  * the version beside it can never disagree with the version in package.json. Both the
  * hero pill and the site banner read it.
  */
-export const RELEASE_HEADLINE = "An AI assistant in the dashboard that reads and changes your records";
+export const RELEASE_HEADLINE = "An AI page in the dashboard, and a knowledge base the AI can search";
 
 /** The banner across the top of every page. Points at what the release added. */
 export const RELEASE_BANNER = {
-  text: "New: an assistant in every dashboard. Ask in plain words; it shows what it found and waits for your yes before changing anything.",
-  href: "/guides/assistant/",
-  label: "Assistant",
+  text: "New: a knowledge base. Upload your policies and handbooks; the assistant and connected AI apps answer from them.",
+  href: "/guides/assistant/#knowledge",
+  label: "Knowledge",
 };

@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-16
+
+*An AI page in the dashboard, and a knowledge base the AI can search*
+
 ### Added
 
 - **AI** under Manage in the dashboard sidebar, for staff: one page with a tile each for **Assistant**, **MCP** and **Knowledge**, saying how each stands (the model, connections, documents). The assistant moved to `/dashboard/ai/assistant`; the old address redirects. See [Assistant](apps/docs/src/content/docs/guides/assistant.md).
@@ -1265,7 +1269,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.53.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.54.0...HEAD
+[0.54.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.53.0...v0.54.0
 [0.53.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.52.0...v0.53.0
 [0.52.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.51.0...v0.52.0
 [0.51.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.50.0...v0.51.0
