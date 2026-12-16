@@ -117,6 +117,7 @@ The file is yours, and an upgrade never changes it. A setting it doesn't have ta
 | `NEVELA_MCP`, `NEVELA_MCP_WRITES` | The MCP server for AI agents, and whether their keys may change records. Both on unless set. See [AI agents](/guides/ai-agents/#settings). |
 | `NEVELA_ASSISTANT`, `NEVELA_ASSISTANT_PROVIDER`, `NEVELA_ASSISTANT_MODEL`, `NEVELA_ASSISTANT_WRITES` | The dashboard's assistant: on, Groq, the provider's default model, and may change records (each change approved in the chat) unless set. The provider's key is its own variable, such as `GROQ_API_KEY`. See [Assistant](/guides/assistant/#settings). |
 | `NEVELA_MCP_KEY_DAYS`, `NEVELA_MCP_ADMIN_KEY_DAYS`, `NEVELA_MCP_INSTRUCTIONS` | How long an agent key lasts (90 and 30 days), and what the server tells agents about the app. |
+| `NEVELA_MCP_URL` | The MCP server's public address, as the dashboard's AI → MCP page shows it. Empty: `APP_URL` with `/api/mcp`. |
 
 ### If you change the prefix
 

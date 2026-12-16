@@ -8,6 +8,20 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+### Added
+
+- **AI** under Manage in the dashboard sidebar, for staff: one page with a tile each for **Assistant**, **MCP** and **Knowledge**, saying how each stands (the model, connections, documents). The assistant moved to `/dashboard/ai/assistant`; the old address redirects. See [Assistant](apps/docs/src/content/docs/guides/assistant.md).
+- **AI → MCP**: the MCP server's address to copy, a **Test** button that checks the server answers at that address and the assistant's model replies (and says which part is wrong when not: the key, the model, the connection), the steps for Claude, ChatGPT and Claude Code, what a connection may do and a link to the connected apps. See [AI agents](apps/docs/src/content/docs/guides/ai-agents.md#connecting).
+- **AI → Knowledge**: a knowledge base for the assistant. Upload a PDF, text, Markdown, CSV or JSON file, or paste text; it's read in the browser so you see what the assistant will get. The assistant searches it with a new `search_knowledge` tool when a question isn't about the records, and says which document the answer came from. AI apps connected over MCP get the same tool. Includes a "Try a question" box running the same search. New tables: `nevela_knowledge_documents` and `nevela_knowledge_passages`; run `php artisan migrate`. See [Assistant](apps/docs/src/content/docs/guides/assistant.md#knowledge).
+- `POST /api/_nevela/assistant/check` (asks the model one tiny question) and `/api/_nevela/knowledge` (list, add, remove, search), staff only.
+- `NEVELA_MCP_URL`: the MCP server's public address, when the API is reached from outside on another address than `APP_URL`. Signing in from an AI app names the same host.
+- `auth/me` says whether the person may connect AI apps (`user.mcp`).
+- An app's own sidebar links (`lib/dashboard-nav.ts`) can be folders: a link with `children`.
+
+### Fixed
+
+- Account → AI agents showed the MCP address as the dashboard reached the API, which behind a proxy or on a host like Sevalla was an internal one an AI app can't reach. It's the public address now.
+
 ## [0.53.0] - 2026-12-15
 
 _An AI assistant in the dashboard that reads and changes your records_

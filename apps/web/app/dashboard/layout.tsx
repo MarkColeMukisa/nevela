@@ -21,7 +21,7 @@ import { staffTwoFactorRequired } from "@/lib/social";
 import { twoFactorAvailable } from "@/lib/auth-config";
 import { listViews } from "@/lib/views";
 import { ConfirmProvider } from "@/components/confirm-dialog";
-import { AssistantLauncher } from "./assistant/launcher";
+import { AssistantLauncher } from "./ai/assistant/launcher";
 
 /** Behind a sign-in, so nothing here belongs in search results. */
 export const metadata: Metadata = { robots: noIndex };
@@ -77,7 +77,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <ConfirmProvider>
       <SidebarProvider defaultOpen={!collapsed}>
-        <DashboardSidebar appName={site.name} resources={resources} tabs={tabs} links={dashboardLinks} isAdmin={isAdmin} access={access} trash={trash} assistant={user.assistant === true} user={account} />
+        <DashboardSidebar appName={site.name} resources={resources} tabs={tabs} links={dashboardLinks} isAdmin={isAdmin} access={access} trash={trash} ai={{ assistant: user.assistant === true, mcp: user.mcp === true }} user={account} />
         {/* min-w-0: a flex item is at least as wide as what is in it, so a wide table widened the page. Now it scrolls in its own box. */}
         <SidebarInset className="min-w-0">
           <DashboardHeader user={account} initialTheme={theme} inbox={inbox} />

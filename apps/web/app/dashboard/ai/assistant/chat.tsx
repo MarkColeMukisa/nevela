@@ -16,7 +16,7 @@ export function AssistantChat({ conversations, meta, initial }: { conversations:
   const [seed, setSeed] = useState("");
   const [removeError, setRemoveError] = useState<string | null>(null);
   const state = useAssistant(initial, {
-    onStarted: (id) => window.history.replaceState(null, "", `/dashboard/assistant?c=${encodeURIComponent(id)}`),
+    onStarted: (id) => window.history.replaceState(null, "", `/dashboard/ai/assistant?c=${encodeURIComponent(id)}`),
   });
   const { conversation, asked, busy, error, pending } = state;
   const end = useRef<HTMLDivElement>(null);
@@ -37,7 +37,7 @@ export function AssistantChat({ conversations, meta, initial }: { conversations:
     setRemoveError(null);
     const result = await deleteConversationAction(id);
     if (!result.ok) return setRemoveError(result.error);
-    if (conversation?.id === id) router.push("/dashboard/assistant");
+    if (conversation?.id === id) router.push("/dashboard/ai/assistant");
     router.refresh();
   };
 
@@ -47,13 +47,13 @@ export function AssistantChat({ conversations, meta, initial }: { conversations:
     <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 md:grid-cols-[14rem_minmax(0,1fr)] md:grid-rows-1">
       <aside className="scrollbar-none flex max-h-32 flex-col gap-1 overflow-y-auto md:max-h-none">
         <Button asChild variant="outline" size="sm" className="mb-2 shrink-0 justify-start">
-          <Link href="/dashboard/assistant">
+          <Link href="/dashboard/ai/assistant">
             <MessageSquarePlusIcon /> New conversation
           </Link>
         </Button>
         {conversations.map((one) => (
           <div key={one.id} className={cn("group flex items-center gap-1 rounded-md text-sm hover:bg-muted", one.id === conversation?.id && "bg-muted")}>
-            <Link href={`/dashboard/assistant?c=${encodeURIComponent(one.id)}`} className="min-w-0 flex-1 truncate px-2 py-1.5">
+            <Link href={`/dashboard/ai/assistant?c=${encodeURIComponent(one.id)}`} className="min-w-0 flex-1 truncate px-2 py-1.5">
               {one.title}
             </Link>
             <button type="button" onClick={() => remove(one.id)} aria-label={`Delete "${one.title}"`} className="rounded p-1 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100 focus:opacity-100">

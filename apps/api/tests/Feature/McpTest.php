@@ -2,15 +2,23 @@
 
 namespace Tests\Feature;
 
+use App\Models\Prospect;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Nevela\Laravel\Access\Access;
+use Nevela\Laravel\Activity\Activity;
+use Nevela\Laravel\Assistant\Knowledge;
 use Nevela\Laravel\Auth\Account;
 use Nevela\Laravel\Auth\AuthMail;
+use Nevela\Laravel\Auth\Confirmation;
 use Nevela\Laravel\Mcp\AgentKeys;
+use Nevela\Laravel\Mcp\NevelaServer;
+use Nevela\Laravel\Models\Role;
 use Nevela\Laravel\Support\Descriptor;
 use Tests\GeneratesResources;
 use Tests\TestCase;
@@ -55,10 +63,10 @@ class McpTest extends TestCase
 
     private function lead(string $company, string $stage = 'new'): string
     {
-        return (string) \App\Models\Prospect::query()->create(['company' => $company, 'stage' => $stage])->getKey();
+        return (string) Prospect::query()->create(['company' => $company, 'stage' => $stage])->getKey();
     }
 
-    private function mcp(string $secret, string $method, array $params = []): \Illuminate\Testing\TestResponse
+    private function mcp(string $secret, string $method, array $params = []): TestResponse
     {
         $this->app['auth']->forgetGuards();
 
@@ -127,7 +135,7 @@ class McpTest extends TestCase
         $id = $this->lead('Acme');
 
         $this->mcp($key, 'tools/call', ['name' => 'delete_record', 'arguments' => ['resource' => 'prospects', 'id' => $id]]);
-        $this->assertNotNull(\App\Models\Prospect::query()->find($id));
+        $this->assertNotNull(Prospect::query()->find($id));
 
         // Off for the whole app, a key made to change records may not either.
         $write = $this->key($this->user(), true);
@@ -142,7 +150,7 @@ class McpTest extends TestCase
         $made = $this->tool($key, 'create_record', ['resource' => 'prospects', 'data' => ['company' => 'Acme', 'stage' => 'new']]);
         $this->assertFalse($made['error'], $made['text']);
         $id = (string) $made['data']['id'];
-        \Nevela\Laravel\Activity\Activity::flush();
+        Activity::flush();
         $this->assertSame('Claude', DB::table('nevela_activity')->where('resource', 'Prospect')->where('action', 'created')->value('via'), 'the log says an agent did it');
 
         $refused = $this->tool($key, 'create_record', ['resource' => 'prospects', 'data' => ['stage' => 'nope']]);
@@ -151,28 +159,28 @@ class McpTest extends TestCase
 
         $many = $this->tool($key, 'create_records', ['resource' => 'prospects', 'items' => [['company' => 'B'], ['company' => 'C']]]);
         $this->assertFalse($many['error'], $many['text']);
-        $this->assertSame(3, \App\Models\Prospect::query()->count());
+        $this->assertSame(3, Prospect::query()->count());
 
         $this->assertFalse($this->tool($key, 'update_record', ['resource' => 'prospects', 'id' => $id, 'data' => ['company' => 'Acme Ltd']])['error']);
-        $this->assertSame('Acme Ltd', \App\Models\Prospect::query()->find($id)->company);
+        $this->assertSame('Acme Ltd', Prospect::query()->find($id)->company);
 
         $this->assertFalse($this->tool($key, 'run_action', ['resource' => 'prospects', 'action' => 'win', 'id' => $id])['error']);
-        $this->assertSame('won', \App\Models\Prospect::query()->find($id)->stage);
+        $this->assertSame('won', Prospect::query()->find($id)->stage);
 
         // What needs the person to confirm it's them, an agent can't do.
         $sensitive = $this->tool($key, 'run_action', ['resource' => 'prospects', 'action' => 'lose', 'id' => $id]);
         $this->assertTrue($sensitive['error']);
         $this->assertStringContainsString('confirm', $sensitive['text']);
-        $this->assertSame('won', \App\Models\Prospect::query()->find($id)->stage);
+        $this->assertSame('won', Prospect::query()->find($id)->stage);
 
         $this->assertFalse($this->tool($key, 'delete_record', ['resource' => 'prospects', 'id' => $id])['error']);
-        $this->assertNull(\App\Models\Prospect::query()->find($id));
+        $this->assertNull(Prospect::query()->find($id));
     }
 
     public function test_an_agent_has_no_more_access_than_its_person(): void
     {
         // Staff, who may see products and nothing else.
-        \Nevela\Laravel\Models\Role::query()->create(['name' => 'Sales', 'description' => null, 'grants' => ['products.view'], 'is_system' => false]);
+        Role::query()->create(['name' => 'Sales', 'description' => null, 'grants' => ['products.view'], 'is_system' => false]);
         $user = $this->user('Sales', 'bo@example.com');
         $key = $this->key($user, true);
 
@@ -224,7 +232,7 @@ class McpTest extends TestCase
         // Saying a sign-in wasn't you ends every key: whoever it was may have made one.
         $key = $this->key($user);
         DB::table('nevela_sign_ins')->insert([
-            'id' => (string) \Illuminate\Support\Str::uuid(), 'user_id' => (string) $user->id, 'method' => 'password', 'score' => 30, 'level' => 'medium',
+            'id' => (string) Str::uuid(), 'user_id' => (string) $user->id, 'method' => 'password', 'score' => 30, 'level' => 'medium',
             'reasons' => '[]', 'answer_hash' => hash('sha256', 'not-me-token'), 'told_at' => now(), 'created_at' => now(),
         ]);
         $this->app['auth']->forgetGuards();
@@ -282,9 +290,9 @@ class McpTest extends TestCase
         $confirmed = $this->postJson('/api/auth/confirm', ['challenge' => $asked->json('challenge'), 'method' => 'password', 'password' => self::PASSWORD], $as)->assertOk()->json('confirmation');
 
         $this->app['auth']->forgetGuards();
-        $made = $this->postJson('/api/_nevela/agent-keys', ['name' => 'Claude', 'writes' => true], $as + [\Nevela\Laravel\Auth\Confirmation::HEADER => $confirmed])
+        $made = $this->postJson('/api/_nevela/agent-keys', ['name' => 'Claude', 'writes' => true], $as + [Confirmation::HEADER => $confirmed])
             ->assertCreated()->assertJsonPath('data.name', 'Claude')->assertJsonPath('data.writes', true);
-        $this->assertStringEndsWith('/api/mcp', $made->json('meta.url'));
+        $this->assertSame(rtrim((string) config('app.url'), '/').'/api/mcp', $made->json('meta.url'));
         $this->assertCount(1, AuthMail::$outbox);
         $this->mcp($made->json('secret'), 'tools/list')->assertOk();
 
@@ -295,5 +303,54 @@ class McpTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->deleteJson('/api/_nevela/agent-keys/'.$made->json('data.id'), [], $as)->assertNoContent();
         $this->mcp($made->json('secret'), 'tools/list')->assertUnauthorized();
+    }
+
+    public function test_the_address_to_connect_to_is_the_public_one_never_the_host_asking(): void
+    {
+        $this->user();
+        $token = $this->postJson('/api/auth/token', ['email' => 'ada@example.com', 'password' => self::PASSWORD])->assertCreated()->json('token');
+        $as = ['Authorization' => "Bearer {$token}"];
+        config(['app.url' => 'https://api.example.com']);
+
+        // The web app asks from inside, on an address nothing outside can reach.
+        $this->app['auth']->forgetGuards();
+        $this->getJson('http://internal-api:8000/api/_nevela/agent-keys', $as)->assertOk()
+            ->assertJsonPath('meta.url', 'https://api.example.com/api/mcp');
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/auth/me', $as)->assertJsonPath('user.mcp', true);
+
+        // Set, it wins, and signing in from an AI app names the same host.
+        config(['nevela.mcp.url' => 'https://agents.example.com/api/mcp/']);
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/_nevela/agent-keys', $as)->assertJsonPath('meta.url', 'https://agents.example.com/api/mcp');
+        $this->getJson('/.well-known/oauth-protected-resource/api/mcp')->assertOk()
+            ->assertJsonPath('resource', 'https://agents.example.com/api/mcp');
+
+        config(['nevela.mcp.enabled' => false]);
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/auth/me', $as)->assertJsonPath('user.mcp', false);
+    }
+
+    public function test_an_agent_searches_the_knowledge_base_once_there_is_something_in_it(): void
+    {
+        $key = $this->key($this->user());
+
+        // Nothing added yet: no tool, and nothing said about it.
+        $this->assertNotContains('search_knowledge', $this->toolNames($key));
+
+        Knowledge::add('Returns policy', "Refunds\n\nA customer may ask for a refund within 30 days of delivery. Refunds go back to the card that paid.\n\nShipping\n\nOrders ship on weekdays.");
+        $this->assertContains('search_knowledge', $this->toolNames($key));
+        $this->assertStringContainsString('search_knowledge', (string) $this->mcp($key, 'initialize', ['protocolVersion' => '2025-06-18', 'capabilities' => (object) [], 'clientInfo' => ['name' => 'test', 'version' => '1']])->json('result.instructions'));
+
+        $found = $this->tool($key, 'search_knowledge', ['query' => 'refund days']);
+        $this->assertFalse($found['error']);
+        $this->assertSame('Returns policy', $found['data']['passages'][0]['document']);
+        $this->assertStringContainsString('30 days', $found['data']['passages'][0]['text']);
+
+        $this->assertStringContainsString('Nothing in the knowledge base matched', $this->tool($key, 'search_knowledge', ['query' => 'warranty'])['text']);
+        $this->assertTrue($this->tool($key, 'search_knowledge', ['query' => '  '])['error']);
+
+        // The dashboard's assistant shares the record tools and brings its own search, so it isn't offered twice.
+        $this->assertNotContains('search_knowledge', array_map(fn ($tool) => $tool->name(), NevelaServer::tools(true)));
     }
 }
