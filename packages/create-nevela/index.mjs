@@ -100,6 +100,7 @@ const help = (pm = detectPackageManager()) => `  Create a new Nevela app: a Lara
   ${bold('Inside an app')}
     nevela upgrade             Bring this app to the latest Nevela: the package and the dashboard
     nevela dev                 Run the API and the web apps
+    nevela share               The API on a public https address while it runs: Telegram, Slack, AI apps
     nevela status              Check versions, migrations, users and the dashboard
     nevela resource <Name> --fields="…" [--seed]
     nevela field <Name> <field>  Add a field to a resource, and its column

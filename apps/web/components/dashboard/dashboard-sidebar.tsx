@@ -16,6 +16,7 @@ import {
   PlugIcon,
   BookOpenIcon,
   ReceiptIcon,
+  ScrollTextIcon,
   ShieldBanIcon,
   ShieldCheckIcon,
   ShieldIcon,
@@ -168,6 +169,7 @@ export function DashboardSidebar({
     ...(ai.assistant ? [{ href: "/dashboard/ai/assistant", label: "Assistant", icon: SparklesIcon, section: "AI" }] : []),
     ...(ai.mcp ? [{ href: "/dashboard/ai/mcp", label: "MCP", icon: PlugIcon, section: "AI" }] : []),
     ...(ai.assistant ? [{ href: "/dashboard/ai/knowledge", label: "Knowledge", icon: BookOpenIcon, section: "AI" }] : []),
+    ...(hasAi ? [{ href: "/dashboard/ai/instructions", label: "Instructions", icon: ScrollTextIcon, section: "AI" }] : []),
     ...(ai.chat ? [{ href: "/dashboard/account/chat", label: "Chat apps (Slack, Telegram)", icon: SendIcon, section: "Account" }] : []),
   ];
   const manage: NavEntry[] = [

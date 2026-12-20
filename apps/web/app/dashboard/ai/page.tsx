@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowRightIcon, BookOpenIcon, PlugIcon, SparklesIcon, type LucideIcon } from "lucide-react";
+import { ArrowRightIcon, BookOpenIcon, PlugIcon, ScrollTextIcon, SparklesIcon, type LucideIcon } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { requireDashboard } from "@/lib/dashboard";
 import { cn } from "@/lib/utils";
 import { listAgentKeys } from "../account/agents/actions";
 import { listConversations } from "./assistant/actions";
+import { loadInstructions } from "./instructions/actions";
 import { listKnowledge } from "./knowledge/actions";
 
 export const metadata = { title: "AI" };
@@ -26,7 +27,7 @@ interface Tile {
 export default async function AiPage() {
   const { session } = await requireDashboard("/dashboard/ai");
   if (session.user.staff === false) return <p className="text-sm text-muted-foreground">AI is for staff.</p>;
-  const [assistant, keys, knowledge] = await Promise.all([listConversations(), listAgentKeys(), listKnowledge()]);
+  const [assistant, keys, knowledge, instructions] = await Promise.all([listConversations(), listAgentKeys(), listKnowledge(), loadInstructions()]);
 
   const tiles: Tile[] = [
     {
@@ -62,12 +63,23 @@ export default async function AiPage() {
           ? { text: `${knowledge.data.length} ${knowledge.data.length === 1 ? "document" : "documents"}`, tone: "good" }
           : { text: "No documents yet", tone: "off" },
     },
+    {
+      href: "/dashboard/ai/instructions",
+      icon: ScrollTextIcon,
+      title: "Instructions",
+      description: "What the assistant and connected AI apps are told about your business: currency, house rules, what never to do.",
+      status: !instructions
+        ? { text: "Switched off", tone: "off" }
+        : instructions.text !== "" || instructions.environment !== ""
+          ? { text: instructions.updatedBy ? `Set by ${instructions.updatedBy}` : "Set", tone: "good" }
+          : { text: "None yet", tone: "off" },
+    },
   ];
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="AI" description="The assistant, AI apps that connect to this app, and what the assistant knows. Pick one." />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <PageHeader title="AI" description="The assistant, AI apps that connect to this app, what the assistant knows, and what it is told. Pick one." />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4">
         {tiles.map((tile) => (
           <AiTile key={tile.href} tile={tile} />
         ))}

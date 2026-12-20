@@ -379,6 +379,32 @@ Where the app's queue isn't `sync`, it works the queue too, so the mail a [publi
 
 Stopping it with Ctrl+C stops them all.
 
+## nevela share
+
+Put the API on a public `https` address while it runs, for the things that must reach it from the internet: [Telegram and Slack](/guides/chat-apps/) sending messages, and an [AI app](/guides/ai-agents/) on someone else's computer. Run it beside `nevela dev`.
+
+```sh
+nevela share
+```
+
+```
+  Public address ............................ https://quiet-river-1234.trycloudflare.com
+  MCP server (claude.ai, ChatGPT) .... https://quiet-river-1234.trycloudflare.com/api/mcp
+  Telegram ......... pointed here (https://quiet-river-1234.trycloudflare.com/converse/assistant/telegram)
+  Slack ............ paste https://…/converse/assistant/slack as the Request URL …
+```
+
+It uses Cloudflare's free quick tunnel, [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/), and says how to install it when it isn't there (`winget install --id Cloudflare.cloudflared`, `brew install cloudflared`). No Cloudflare account is needed. The address is new each time, and lasts until Ctrl+C.
+
+Where Telegram's keys are set, it tells Telegram to send messages to the new address. Slack can't be told by a command: it prints the Request URL to paste in the Slack app's settings.
+
+| Option | Meaning |
+|---|---|
+| `--port=` | The API's port on this computer. Default 8000. |
+| `--no-webhooks` | Don't point Telegram at the address. |
+
+It is for development, and refuses to run where `APP_ENV` is `production`. While it runs, anyone with the address reaches the API: share it only with whoever needs it, and stop it when you're done. A visitor through the tunnel is counted, blocked and logged by their own address (cloudflared passes it on), never taken for this computer or the dashboard.
+
 ## nevela status
 
 Check the app.
@@ -559,6 +585,7 @@ With npm the first is `npm create nevela@latest my-app`, and the second is `npm 
 | You type | It runs |
 |---|---|
 | `php nevela dev` | `php artisan nevela:dev` |
+| `php nevela share` | `php artisan nevela:share` |
 | `php nevela status` | `php artisan nevela:status` |
 | `php nevela --version` | `php artisan nevela:version`: the version of Nevela the app is on |
 | `php nevela resource …` | `php artisan nevela:resource … --migrate` |

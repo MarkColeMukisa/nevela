@@ -2,25 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MicIcon, PaperclipIcon, SendIcon, XIcon } from "lucide-react";
+import { extensionOf, FILE_KINDS, FILE_TYPES, MAX_FILE_CHARACTERS, MAX_FILES, notTaken } from "@shared/files";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { fileText } from "@/lib/file-text";
 import { cn } from "@/lib/utils";
 import type { AssistantFile } from "./actions";
 
-/** What the API takes with one message, in all (AssistantController::FILE_CHARACTERS), and in how many files. */
-export const MAX_FILE_CHARACTERS = 100_000;
-const MAX_FILES = 5;
-/** Read as text in the browser. A spreadsheet goes as CSV: save it as one first. */
-const TEXT_TYPES = [".csv", ".tsv", ".txt", ".md", ".json", ".log", ".yaml", ".yml", ".xml"];
-
-function extensionOf(name: string): string {
-  const dot = name.lastIndexOf(".");
-  return dot === -1 ? "" : name.slice(dot).toLowerCase();
-}
+/** What the API takes with one message, in all (AssistantController::FILE_CHARACTERS). */
+export { MAX_FILE_CHARACTERS };
 
 /** Lines in a CSV or TSV less its header, to say how big it is. */
 export function rowsIn(name: string, characters: number, text?: string): string {
-  if (text !== undefined && [".csv", ".tsv"].includes(extensionOf(name))) {
+  if (text !== undefined && [".csv", ".tsv", ".xlsx"].includes(extensionOf(name))) {
     const rows = Math.max(0, text.split(/\r?\n/).filter((line) => line.trim() !== "").length - 1);
     return `${rows.toLocaleString()} row${rows === 1 ? "" : "s"}`;
   }
@@ -132,20 +126,22 @@ export function Composer({
     const added: AssistantFile[] = [];
     let used = files.reduce((sum, file) => sum + file.text.length, 0);
     for (const file of Array.from(chosen)) {
-      const extension = extensionOf(file.name);
-      if (extension === ".xlsx" || extension === ".xls") {
-        setTrouble(`${file.name} is a spreadsheet: save it as CSV and attach that.`);
-        continue;
-      }
-      if (!TEXT_TYPES.includes(extension)) {
-        setTrouble(`${file.name} isn't a kind this reads. CSV and text files.`);
+      const refused = notTaken(file.name);
+      if (refused) {
+        setTrouble(refused);
         continue;
       }
       if (files.length + added.length >= MAX_FILES) {
         setTrouble(`Up to ${MAX_FILES} files with one message.`);
         break;
       }
-      const content = await file.text();
+      // A spreadsheet or a PDF is read by the API, each sheet as CSV; text is read here.
+      const read = await fileText(file);
+      if (!read.ok) {
+        setTrouble(read.error);
+        continue;
+      }
+      const content = read.text;
       if (used + content.length > MAX_FILE_CHARACTERS) {
         setTrouble(`${file.name} is too long to send with a message (${Math.round(MAX_FILE_CHARACTERS / 1000)}k characters in all). For a big file, the resource's own import checks every row before writing any.`);
         continue;
@@ -232,14 +228,14 @@ export function Composer({
             ref={picker}
             type="file"
             multiple
-            accept={TEXT_TYPES.join(",")}
+            accept={FILE_TYPES.join(",")}
             onChange={(event) => {
               void take(event.target.files);
               event.target.value = "";
             }}
             className="hidden"
           />
-          <Button type="button" variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={() => picker.current?.click()} disabled={reading || disabled} aria-label="Attach a file" title="Attach a CSV or text file">
+          <Button type="button" variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={() => picker.current?.click()} disabled={reading || disabled} aria-label="Attach a file" title={`Attach a file: ${FILE_KINDS}`}>
             {reading ? <Spinner /> : <PaperclipIcon />}
           </Button>
           {canDictate && (

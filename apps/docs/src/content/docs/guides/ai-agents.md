@@ -93,5 +93,5 @@ It prints an `https://….trycloudflare.com` address that reaches your machine u
 | `NEVELA_MCP_WRITES` | `true` | `false` makes every key read-only, whatever it was made with. |
 | `NEVELA_MCP_KEY_DAYS` | `90` | The most days a key lasts. `0`: as long as its person chooses. |
 | `NEVELA_MCP_ADMIN_KEY_DAYS` | `30` | The same, for an administrator's keys. |
-| `NEVELA_MCP_INSTRUCTIONS` | | Added to what the server tells an agent about the app: "Prices are in UGX. Never delete customers." |
+| `NEVELA_MCP_INSTRUCTIONS` | | Added to what the server tells an agent about the app: "Prices are in UGX. Never delete customers." An administrator adds more in the dashboard, under [AI → Instructions](/guides/assistant/#instructions), told after this. |
 | `NEVELA_MCP_URL` | `APP_URL` with `/api/mcp` | The address AI apps connect to, as the MCP page shows it and sign-in names it. Set it when the API is reached from outside on another address. |

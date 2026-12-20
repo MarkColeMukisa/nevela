@@ -30,8 +30,9 @@ In an app with both, what the dashboard does has a counterpart on the phone, and
 | Activity | Yes | Yes |
 | Trash | Restore, remove for good, empty | The same |
 | Notifications | The bell | The bell, and push notifications |
-| Assistant | Chat, in a page or a panel over any page; attach CSV and text files, dictate | The same conversations; no attached files |
-| Knowledge base | Add, try a question, remove | Used by the assistant; added to from the dashboard |
+| Assistant | Chat, in a page or a panel over any page; attach PDF, Excel, CSV and text files, dictate | The same conversations and attached files; dictate with the keyboard's microphone |
+| Knowledge base | Add, try a question, remove | The same |
+| Assistant instructions | Read; an administrator changes them | The same |
 | Chat apps (Slack, Telegram) | Connect and disconnect | The same |
 | Add several records at once | The "Add several" grid | No |
 | The API page | Yes | No |
@@ -49,7 +50,6 @@ In an app with both, what the dashboard does has a counterpart on the phone, and
 - **Attaching a file that isn't a picture, and editing JSON.** For now. A resource with a required file of that kind can't be created from the phone, and the form says so.
 - **Changing an order's lines.** Comes with the shop apps on the [roadmap](https://github.com/MarkColeMukisa/nevela/issues/144).
 - **The "Add several" grid.** Typing many records in rows at once wants a keyboard and a wide screen.
-- **The knowledge base's documents, and files attached to a message to the assistant.** Choosing a document on a phone wants a file picker the app doesn't have yet; the phone's assistant searches the same documents.
 - **The assistant's Test button.** Setting up a model is done at a desk.
 - **The API page, and the public site's forms.** For developers at a desk, and for a website, which the phone has no part in.
 

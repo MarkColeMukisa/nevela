@@ -16,7 +16,7 @@ php artisan converse:setup telegram
 php artisan converse:setup slack
 ```
 
-It asks for the app's public address: Slack and Telegram send messages to `{APP_URL}/converse/assistant/telegram` (or `/slack`), so it has to be reachable from the internet. On your own machine, use a tunnel such as `cloudflared tunnel --url http://localhost:8000` and give the command the tunnel's address.
+It asks for the app's public address: Slack and Telegram send messages to `{APP_URL}/converse/assistant/telegram` (or `/slack`), so it has to be reachable from the internet. On your own machine, run [`php nevela share`](/reference/commands/#nevela-share) beside `php nevela dev` and give the command the address it prints. While it runs, it points Telegram at that address for you each time; for Slack it prints the Request URL to paste.
 
 | App | Variables |
 |---|---|

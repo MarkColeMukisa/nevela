@@ -116,7 +116,7 @@ The file is yours, and an upgrade never changes it. A setting it doesn't have ta
 | `NEVELA_NOTIFY_TO` | Who `PublicMail::toOwner()` writes to. The address the app sends from, unless set. |
 | `NEVELA_MCP`, `NEVELA_MCP_WRITES` | The MCP server for AI agents, and whether their keys may change records. Both on unless set. See [AI agents](/guides/ai-agents/#settings). |
 | `NEVELA_ASSISTANT`, `NEVELA_ASSISTANT_PROVIDER`, `NEVELA_ASSISTANT_MODEL`, `NEVELA_ASSISTANT_WRITES` | The dashboard's assistant: on, Groq, the provider's default model, and may change records (each change approved in the chat) unless set. The provider's key is its own variable, such as `GROQ_API_KEY`. See [Assistant](/guides/assistant/#settings). |
-| `NEVELA_MCP_KEY_DAYS`, `NEVELA_MCP_ADMIN_KEY_DAYS`, `NEVELA_MCP_INSTRUCTIONS` | How long an agent key lasts (90 and 30 days), and what the server tells agents about the app. |
+| `NEVELA_MCP_KEY_DAYS`, `NEVELA_MCP_ADMIN_KEY_DAYS`, `NEVELA_MCP_INSTRUCTIONS` | How long an agent key lasts (90 and 30 days), and what the server tells agents about the app, before what an administrator writes under AI → Instructions. |
 | `NEVELA_CHAT`, `NEVELA_CHAT_CHANNELS`, `NEVELA_CHAT_BOT` | The assistant in Slack and Telegram: on, direct messages only, and the bot's name in its address (`/converse/assistant/telegram`). Each app also needs its own keys, such as `TELEGRAM_BOT_TOKEN`. See [Chat apps](/guides/chat-apps/#settings). |
 | `NEVELA_MCP_URL` | The MCP server's public address, as the dashboard's AI → MCP page shows it. Empty: `APP_URL` with `/api/mcp`. |
 

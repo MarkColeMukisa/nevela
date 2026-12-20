@@ -6,7 +6,10 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { Reply } from "@/components/reply";
 import { Body, Button, Loading, Notice } from "@/components/ui";
+import { MAX_FILE_CHARACTERS, MAX_FILES, sizeOf } from "@shared/files";
+
 import { ApiError, messageOf, SlowAnswerError } from "@/lib/api";
+import { ATTACH_HINT, pickFiles, readFile, refusedHere, type FileText } from "@/lib/documents";
 import { decide, deleteConversation, loadConversation, readable, refused, sendMessage, toolTitle, type Conversation, type Message, type Pending, type ToolCall } from "@/lib/assistant";
 import { radius, spacing, text, useColors } from "@/lib/theme";
 
@@ -27,6 +30,9 @@ export default function AssistantConversation() {
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [loading, setLoading] = useState(!fresh);
   const [draft, setDraft] = useState("");
+  // Files to go with the next message: their text, as the API read it.
+  const [files, setFiles] = useState<FileText[]>([]);
+  const [reading, setReading] = useState(false);
   // What was just sent, shown until the turn's answer replaces it.
   const [sending, setSending] = useState<string | null>(null);
   const [deciding, setDeciding] = useState(false);
@@ -50,7 +56,7 @@ export default function AssistantConversation() {
   if (loading) return <Loading />;
 
   const pending = conversation?.pending ?? [];
-  const busy = sending !== null || deciding;
+  const busy = sending !== null || deciding || reading;
   const blocked = busy || pending.length > 0 || conversation?.meta.configured === false;
 
   const take = (next: Conversation) => {
@@ -60,14 +66,54 @@ export default function AssistantConversation() {
     if (fresh && next.id) router.setParams({ id: next.id });
   };
 
+  /** Pick files and have the API read them; one it won't read is said, and the rest are kept. */
+  const attach = async () => {
+    setError(null);
+    let picked;
+    try {
+      picked = await pickFiles({ many: true });
+    } catch (caught) {
+      return setError(caught);
+    }
+    if (picked.length === 0) return;
+    setReading(true);
+    const kept = [...files];
+    const problems: string[] = [];
+    for (const one of picked) {
+      if (kept.length >= MAX_FILES) {
+        problems.push(`Up to ${MAX_FILES} files go with one message.`);
+        break;
+      }
+      if (kept.some((file) => file.name === one.name)) continue;
+      const refusal = refusedHere(one);
+      if (refusal) {
+        problems.push(refusal);
+        continue;
+      }
+      try {
+        const read = await readFile(one);
+        const total = kept.reduce((sum, file) => sum + file.characters, 0) + read.characters;
+        if (total > MAX_FILE_CHARACTERS) problems.push(`${read.name} is too long to go with the others. Attach fewer, or a shorter part of it.`);
+        else kept.push(read);
+      } catch (caught) {
+        problems.push(messageOf(caught));
+      }
+    }
+    setFiles(kept);
+    setReading(false);
+    if (problems.length > 0) setError(new Error(problems.join("\n")));
+  };
+
   const send = async () => {
     const message = draft.trim();
     if (message === "" || blocked) return;
+    const attached = files;
     setSending(message);
     setDraft("");
+    setFiles([]);
     setError(null);
     try {
-      take(await sendMessage(conversation?.id ?? null, message));
+      take(await sendMessage(conversation?.id ?? null, message, attached));
     } catch (caught) {
       setError(caught);
       // Too slow to answer: the turn may still have run, so what the server has is shown, not sent again.
@@ -75,8 +121,9 @@ export default function AssistantConversation() {
         if (conversation) loadConversation(conversation.id).then(take).catch(() => undefined);
         return;
       }
-      // Not sent: the words go back in the box, so nothing typed is lost.
+      // Not sent: the words and files go back in the box, so nothing is lost.
       setDraft(message);
+      setFiles(attached);
       // Waiting on an answer this screen didn't know of (given on the dashboard, say): show it.
       if (caught instanceof ApiError && caught.status === 409 && conversation) loadConversation(conversation.id).then(take).catch(() => undefined);
     } finally {
@@ -188,7 +235,32 @@ export default function AssistantConversation() {
           {error ? <Notice>{messageOf(error)}</Notice> : null}
         </ScrollView>
 
-        <View style={[styles.composer, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
+        {files.length > 0 ? (
+          <View style={[styles.attached, { borderTopColor: colors.border, backgroundColor: colors.background }]}>
+            {files.map((file) => (
+              <View key={file.name} style={[styles.file, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+                <Ionicons name="document-text-outline" size={16} color={colors.muted} />
+                <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontSize: text.small }}>
+                  {file.name} · {sizeOf(file.name, file.text)}
+                </Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${file.name}`} hitSlop={8} disabled={busy} onPress={() => setFiles(files.filter((other) => other.name !== file.name))}>
+                  <Ionicons name="close" size={16} color={colors.muted} />
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        <View style={[styles.composer, { borderTopColor: files.length > 0 ? "transparent" : colors.border, backgroundColor: colors.background }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={ATTACH_HINT}
+            disabled={blocked || files.length >= MAX_FILES}
+            onPress={attach}
+            hitSlop={6}
+            style={({ pressed }) => [styles.attach, (pressed || blocked || files.length >= MAX_FILES) && { opacity: 0.4 }]}>
+            {reading ? <ActivityIndicator color={colors.muted} /> : <Ionicons name="attach" size={24} color={colors.muted} />}
+          </Pressable>
           <TextInput
             accessibilityLabel="Message"
             value={draft}
@@ -313,4 +385,7 @@ const styles = StyleSheet.create({
   composer: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
   input: { flex: 1, minHeight: 44, maxHeight: 140, borderWidth: 1, borderRadius: 22, paddingHorizontal: spacing.lg, paddingTop: 11, paddingBottom: 11, fontSize: text.body },
   send: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  attach: { width: 32, height: 44, alignItems: "center", justifyContent: "center" },
+  attached: { gap: spacing.xs, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
+  file: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
 });

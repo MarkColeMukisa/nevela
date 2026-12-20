@@ -3,14 +3,14 @@
 
 // Run Nevela from the top of the project: php nevela <command>
 // Maintained by `php artisan nevela:generate`. Add your own shortcuts below the block.
-// nevela:generated:start hash=2b8b5a63d54e
+// nevela:generated:start hash=62467ada4ea3
 $api = __DIR__.'/apps/api';
 $args = array_slice($_SERVER['argv'], 1);
 $name = array_shift($args) ?? 'help';
 
 // What you type => the artisan command it runs.
 // "update" is what upgrade was called before 0.3.0; it still works.
-$nevela = ['resource', 'field', 'adopt', 'blog', 'generate', 'seed', 'user', 'upgrade', 'update', 'dev', 'status', 'version', 'trash', 'digest', 'disposable', 'countries', 'agent-key', 'publish', 'deploy:check', 'resource:remove', 'security'];
+$nevela = ['resource', 'field', 'adopt', 'blog', 'generate', 'seed', 'user', 'upgrade', 'update', 'dev', 'share', 'status', 'version', 'trash', 'digest', 'disposable', 'countries', 'agent-key', 'publish', 'deploy:check', 'resource:remove', 'security'];
 $artisan = ['migrate', 'tinker', 'test', 'serve'];
 if (in_array($name, ['--version', '-v', '-V'], true)) {
     $name = 'version';
@@ -33,6 +33,7 @@ if (in_array($name, $nevela, true)) {
       Nevela, from the top of your project.
 
       php nevela dev                   run the API and the dashboard
+      php nevela share                 the API on a public https address, for Telegram, Slack and AI apps
       php nevela status                check versions, migrations, users and the dashboard
       php nevela resource Product --fields="name:string, price:money" --seed
                                        add a resource, create its table, fill it
