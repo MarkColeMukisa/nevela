@@ -18,6 +18,10 @@ export interface User {
   isAdmin: boolean;
   /** Staff or a customer, by the API's one rule. Missing from an API older than 0.41. */
   staff?: boolean;
+  /** Staff, where the assistant is switched on. Missing from an API older than 0.53. */
+  assistant?: boolean;
+  /** Staff, where the assistant answers in Slack or Telegram. Missing from an API older than 0.55. */
+  chat?: boolean;
   emailVerified: boolean;
   twoFactorEnabled: boolean;
   /** A small picture, ready to show, or null. */

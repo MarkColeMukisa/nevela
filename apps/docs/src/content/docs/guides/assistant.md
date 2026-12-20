@@ -3,7 +3,7 @@ title: "Assistant"
 description: "The dashboard's AI assistant: staff ask in plain words and it reads and changes records as them, with every change approved in the chat. Groq by default, or any provider laravel/ai supports."
 ---
 
-Every Nevela app with a dashboard has an assistant: **AI → Assistant** (AI is under Manage in the sidebar), and a button in the bottom-right corner of every dashboard page that opens it in a panel over the page. Staff ask in plain words, "how many orders came in this week?", "add these 20 contacts", "mark the unpaid ones from March as overdue", and a model does it with the app's records.
+Every Nevela app has an assistant. In the dashboard it is **AI → Assistant** (AI is under Manage in the sidebar), and a button in the bottom-right corner of every dashboard page that opens it in a panel over the page; in the phone app, **More → Assistant** ([below](#on-the-phone)). Staff ask in plain words, "how many orders came in this week?", "add these 20 contacts", "mark the unpaid ones from March as overdue", and a model does it with the app's records.
 
 It is on out of the box. All it needs is a model's key: add one to `apps/api/.env` and restart the API.
 
@@ -71,4 +71,6 @@ Each provider has a default model. To choose one, set `NEVELA_ASSISTANT_MODEL`, 
 
 A person can send 20 messages a minute; each one is a call to the model, and a turn can take up to 20 steps of tool calls.
 
-The assistant on the phone is coming next, on the same API.
+## On the phone
+
+Staff have it in the phone app too, under **More → Assistant**: the same conversations as the dashboard, so one begun at a desk carries on in a pocket. It shows what each step did, answers changes with the same **Yes** or **No**, and turns the answer's tables into a line a row. Attaching files and dictating are the dashboard's; the phone's own keyboard has a microphone. The knowledge base is used from the phone, added to from the dashboard.

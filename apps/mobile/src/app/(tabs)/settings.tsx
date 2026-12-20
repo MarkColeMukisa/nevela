@@ -40,7 +40,8 @@ export default function Settings() {
       {staff ? (
         <Card>
           <Row icon="person-outline" label="Account" detail="Your profile, and people, roles, activity and the trash where your role allows" onPress={() => router.push("/account")} />
-          <Row icon="albums-outline" label="All records" detail="Every resource your role may see" onPress={() => router.push("/records")} last />
+          <Row icon="albums-outline" label="All records" detail="Every resource your role may see" onPress={() => router.push("/records")} last={!user?.assistant} />
+          {user?.assistant ? <Row icon="chatbubble-ellipses-outline" label="Assistant" detail="Ask about your records, or have it change them" onPress={() => router.push("/assistant")} last /> : null}
         </Card>
       ) : null}
 
@@ -49,7 +50,8 @@ export default function Settings() {
         <Card>
           <Row icon="key-outline" label="Two-step sign-in" detail="Authenticator and codes, and removing passkeys" onPress={() => router.push("/security")} />
           <Row icon="phone-portrait-outline" label="Devices" detail="Where you are signed in, and signing one out" onPress={() => router.push("/devices")} last={!staff} />
-          {staff ? <Row icon="sparkles-outline" label="AI agents" detail="Keys for Claude, ChatGPT and other AI agents" onPress={() => router.push("/agents")} last /> : null}
+          {staff ? <Row icon="sparkles-outline" label="AI agents" detail="Keys for Claude, ChatGPT and other AI agents" onPress={() => router.push("/agents")} last={!user?.chat} /> : null}
+          {staff && user?.chat ? <Row icon="send-outline" label="Chat apps" detail="Your Slack and Telegram, connected to the assistant" onPress={() => router.push("/chat-apps")} last /> : null}
         </Card>
       </View>
 

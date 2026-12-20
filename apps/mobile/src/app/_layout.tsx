@@ -120,6 +120,9 @@ function Screens() {
           <Stack.Protected guard={user !== null}>
             <Stack.Screen name="devices" options={{ title: "Devices" }} />
             <Stack.Screen name="agents" options={{ title: "AI agents" }} />
+            <Stack.Screen name="assistant/index" options={{ title: "Assistant" }} />
+            <Stack.Screen name="assistant/[id]" options={{ title: "Assistant" }} />
+            <Stack.Screen name="chat-apps" options={{ title: "Chat apps" }} />
             <Stack.Screen name="change-password" options={{ title: "Change password" }} />
             <Stack.Screen name="close-account" options={{ title: "Close account" }} />
             <Stack.Screen name="security" options={{ title: "Sign-in security" }} />
