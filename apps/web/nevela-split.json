@@ -5,6 +5,7 @@
     "components/dashboard/",
     "components/access/",
     "components/account/agent-keys.tsx",
+    "components/account/chat-apps.tsx",
     "lib/dashboard-nav.ts",
     "lib/line-items.ts",
     "nevela-split.json"
