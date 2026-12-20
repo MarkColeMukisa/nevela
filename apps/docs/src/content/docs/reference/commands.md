@@ -403,7 +403,7 @@ Where Telegram's keys are set, it tells Telegram to send messages to the new add
 | `--port=` | The API's port on this computer. Default 8000. |
 | `--no-webhooks` | Don't point Telegram at the address. |
 
-It is for development, and refuses to run where `APP_ENV` is `production`. Through the tunnel every visitor arrives from this computer, so address blocking and per-address limits can't tell them apart: share the address only with whoever needs it, and stop it when you're done.
+It is for development, and refuses to run where `APP_ENV` is `production`. While it runs, anyone with the address reaches the API: share it only with whoever needs it, and stop it when you're done. A visitor through the tunnel is counted, blocked and logged by their own address (cloudflared passes it on), never taken for this computer or the dashboard.
 
 ## nevela status
 
