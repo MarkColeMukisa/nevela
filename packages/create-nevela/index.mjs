@@ -999,6 +999,18 @@ async function main() {
         );
       }
     }
+    // The assistant in Slack and Telegram (laravel/converse): listened to once an app's keys are set.
+    // `php artisan converse:setup telegram` (or slack) makes the bot and fills them in.
+    for (const file of [env, `${env}.example`]) {
+      if (fs.existsSync(file) && !/^TELEGRAM_BOT_TOKEN=/m.test(fs.readFileSync(file, 'utf8'))) {
+        fs.appendFileSync(
+          file,
+          '\n# The assistant in Slack and Telegram: https://nevela-docs.vercel.app/guides/chat-apps/\n' +
+            '# Fill in with php artisan converse:setup telegram (or slack). Answers need a queue worker.\n' +
+            'SLACK_BOT_TOKEN=\nSLACK_WEBHOOK_SECRET=\nTELEGRAM_BOT_TOKEN=\nTELEGRAM_BOT_USERNAME=\nTELEGRAM_WEBHOOK_SECRET=\n',
+        );
+      }
+    }
     // After Google or GitHub, the API sends the browser back into the mobile app by its own address.
     // It only does that for addresses it was told about, and this is the app's.
     if (hasMobile && fs.existsSync(env) && !/^NEVELA_APP_REDIRECTS=/m.test(fs.readFileSync(env, 'utf8'))) {

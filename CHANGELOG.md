@@ -8,6 +8,16 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+### Added
+
+- **The assistant in Slack and Telegram**, built on [laravel/converse](https://laravel.com/docs/converse). Staff send it a direct message and it answers from the records as them, with the same tools and knowledge base; every change waits for their yes in the chat, and the activity log says "via Telegram" or "via Slack". Set an app up with `php artisan converse:setup telegram` (or `slack`); each person connects their own chat account under the new **Account → Chat apps**, with a code, after confirming it's them; they're emailed when one is connected, and a password reset ends every connection, as it ends agent keys. Staff only, direct messages only unless `NEVELA_CHAT_CHANNELS=true`, and answers need a queue worker. New tables `converse_threads`, `converse_messages` and `converse_linked_accounts`: run `php nevela migrate`. See [Chat apps](apps/docs/src/content/docs/guides/chat-apps.md).
+- `GET /api/_nevela/chat`, `POST /api/_nevela/chat/{app}/code` and `DELETE /api/_nevela/chat/{app}`, staff only. `auth/me` says whether the person may use chat apps (`user.chat`).
+- New apps' `.env` lists the Slack and Telegram variables, empty.
+
+### Fixed
+
+- What a queued job changes is in the activity log when the job ends. Until now it was written only when the queue worker stopped.
+
 ## [0.54.0] - 2026-12-16
 
 *An AI page in the dashboard, and a knowledge base the AI can search*
