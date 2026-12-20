@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-20
+
+*The assistant in the phone app*
+
 ### Added
 
 - **The assistant in the phone app**, for staff, under **More → Assistant**: the same conversations as the dashboard's, what each step did, a **Yes** or **No** to every change it asks to make, and its answers' lists and tables laid out for a phone. Files can't be attached from the phone yet. See [Assistant](apps/docs/src/content/docs/guides/assistant.md#on-the-phone).
@@ -1288,7 +1292,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.55.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.56.0...HEAD
+[0.56.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.55.0...v0.56.0
 [0.55.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.54.0...v0.55.0
 [0.54.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.53.0...v0.54.0
 [0.53.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.52.0...v0.53.0

@@ -13,11 +13,11 @@ export const RELEASE_URL = "/reference/changelog/";
  * the version beside it can never disagree with the version in package.json. Both the
  * hero pill and the site banner read it.
  */
-export const RELEASE_HEADLINE = "Ask the assistant from Slack and Telegram";
+export const RELEASE_HEADLINE = "The assistant in the phone app";
 
 /** The banner across the top of every page. Points at what the release added. */
 export const RELEASE_BANNER = {
-  text: "New: the assistant in Slack and Telegram. Message it directly; changes still wait for your yes.",
-  href: "/guides/chat-apps/",
-  label: "Chat apps",
+  text: "New: the assistant in the phone app. Same conversations as the dashboard, every change still waits for your yes.",
+  href: "/guides/assistant/#on-the-phone",
+  label: "On the phone",
 };
