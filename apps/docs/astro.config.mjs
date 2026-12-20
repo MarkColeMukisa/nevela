@@ -74,6 +74,7 @@ export default defineConfig({
             { label: "The trash", slug: "guides/trash" },
             { label: "Notifications", slug: "guides/notifications" },
             { label: "Assistant", slug: "guides/assistant" },
+            { label: "Chat apps (Slack, Telegram)", slug: "guides/chat-apps" },
             { label: "AI agents (MCP)", slug: "guides/ai-agents" },
             { label: "Seeding data", slug: "guides/seeding" },
             { label: "Updating and upgrading", slug: "guides/updating" },

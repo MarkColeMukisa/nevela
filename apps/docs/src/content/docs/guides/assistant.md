@@ -13,6 +13,8 @@ GROQ_API_KEY=gsk_...
 
 [Groq](https://console.groq.com/keys) is the default because it is fast and has a free tier. Run `php nevela migrate` once after upgrading, for the tables that keep conversations and the knowledge base.
 
+Staff can ask it from Slack and Telegram too: see [Chat apps](/guides/chat-apps/).
+
 To check the key and model work before anyone asks a question, press **Test** on **AI → MCP**. It asks the model one tiny question and says whether it answered, and if not, which part is wrong: a refused key, a model the provider doesn't know, no credits, or no connection.
 
 ## What it can do

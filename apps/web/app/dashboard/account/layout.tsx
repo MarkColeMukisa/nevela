@@ -25,6 +25,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
           ...(security ? [{ href: "/dashboard/account/security", label: "Security" }] : []),
           { href: "/dashboard/account/sessions", label: "Devices" },
           ...(staff ? [{ href: "/dashboard/account/agents", label: "AI agents" }] : []),
+          ...(user.chat === true ? [{ href: "/dashboard/account/chat", label: "Chat apps" }] : []),
         ]}
       />
       <div className="flex max-w-3xl flex-col gap-6">{children}</div>

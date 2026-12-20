@@ -28,6 +28,8 @@ export interface SessionUser {
   assistant?: boolean;
   /** Whether they may connect AI apps to the MCP server: staff, where the app has it on. Missing from an API older than 0.54. */
   mcp?: boolean;
+  /** Whether they may ask the assistant in Slack or Telegram: staff, where the app has it on. Missing from an API older than 0.55. */
+  chat?: boolean;
   emailVerified: boolean;
   twoFactorEnabled: boolean;
   /** The key of the profile picture (an optimised upload), or null. Show it with fileUrl(). */

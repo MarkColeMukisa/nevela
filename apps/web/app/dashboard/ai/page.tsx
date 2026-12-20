@@ -72,6 +72,15 @@ export default async function AiPage() {
           <AiTile key={tile.href} tile={tile} />
         ))}
       </div>
+      {session.user.chat === true && (
+        <p className="text-sm text-muted-foreground">
+          Ask the assistant from Slack or Telegram too:{" "}
+          <Link href="/dashboard/account/chat" className="font-medium text-foreground underline-offset-4 hover:underline">
+            connect your chat account
+          </Link>
+          .
+        </p>
+      )}
     </div>
   );
 }

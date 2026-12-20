@@ -19,6 +19,7 @@ import {
   ShieldBanIcon,
   ShieldCheckIcon,
   ShieldIcon,
+  SendIcon,
   SparklesIcon,
   TagsIcon,
   Trash2Icon,
@@ -146,7 +147,7 @@ export function DashboardSidebar({
   /** Whether this person may delete anything, and so has a trash to look in. */
   trash?: boolean;
   /** The AI pages this person has: the assistant (and its knowledge base), and MCP for AI apps. Staff, where each is on. */
-  ai?: { assistant?: boolean; mcp?: boolean };
+  ai?: { assistant?: boolean; mcp?: boolean; chat?: boolean };
   user: DashboardUser;
 }) {
   const pathname = usePathname();
@@ -167,6 +168,7 @@ export function DashboardSidebar({
     ...(ai.assistant ? [{ href: "/dashboard/ai/assistant", label: "Assistant", icon: SparklesIcon, section: "AI" }] : []),
     ...(ai.mcp ? [{ href: "/dashboard/ai/mcp", label: "MCP", icon: PlugIcon, section: "AI" }] : []),
     ...(ai.assistant ? [{ href: "/dashboard/ai/knowledge", label: "Knowledge", icon: BookOpenIcon, section: "AI" }] : []),
+    ...(ai.chat ? [{ href: "/dashboard/account/chat", label: "Chat apps (Slack, Telegram)", icon: SendIcon, section: "Account" }] : []),
   ];
   const manage: NavEntry[] = [
     { href: "/dashboard/account", label: "Account", icon: UserCircleIcon },
