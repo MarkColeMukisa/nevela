@@ -60,11 +60,11 @@ export default function Assistant() {
         <Body muted small>No conversations yet.</Body>
       ) : null}
 
-      {user?.chat ? (
-        <Card>
-          <Row icon="send-outline" label="Chat apps" detail="Ask it from Slack or Telegram too" onPress={() => router.push("/chat-apps")} last />
-        </Card>
-      ) : null}
+      <Card>
+        <Row icon="library-outline" label="Knowledge" detail="Documents it searches before answering" onPress={() => router.push("/assistant/knowledge")} />
+        <Row icon="reader-outline" label="Instructions" detail="What it's told about your business" onPress={() => router.push("/assistant/instructions")} last={!user?.chat} />
+        {user?.chat ? <Row icon="send-outline" label="Chat apps" detail="Ask it from Slack or Telegram too" onPress={() => router.push("/chat-apps")} last /> : null}
+      </Card>
     </Screen>
   );
 }

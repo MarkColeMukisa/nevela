@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { parse, pieces } from "../apps/mobile/src/lib/markdown.ts";
+import { FILE_TYPES, notTaken, sizeOf } from "../packages/shared/files.ts";
 
 test("an answer is read into paragraphs, headings, lists and code", () => {
   const blocks = parse("## Orders\n\nThree came in today:\n\n- **#1042**, paid\n- #1043, waiting\n\n1. first\n2. second\n\n```\nraw text\n```");
@@ -39,4 +40,15 @@ test("bold and code inside a line are picked out, the rest left as it is", () =>
     { kind: "text", text: ", then restart." },
   ]);
   assert.deepEqual(pieces("2 * 3 = 6"), [{ kind: "text", text: "2 * 3 = 6" }]);
+});
+
+test("the files the assistant takes, the same on the dashboard and the phone", () => {
+  for (const name of ["prices.csv", "Stock.XLSX", "policy.pdf", "notes.md"]) assert.equal(notTaken(name), null, name);
+  assert.match(notTaken("old.xls") ?? "", /Save it as \.xlsx or CSV/);
+  assert.match(notTaken("letter.docx") ?? "", /word-processor/);
+  assert.match(notTaken("photo.png") ?? "", /isn't a kind this reads/);
+  assert.ok(FILE_TYPES.includes(".xlsx") && FILE_TYPES.includes(".pdf"));
+  // A workbook's rows less each sheet's name line and the header; anything else by its length.
+  assert.equal(sizeOf("stock.xlsx", "Sheet: A\nname,qty\nbolt,3\nnut,4"), "2 rows");
+  assert.equal(sizeOf("notes.md", "x".repeat(2500)), "3k characters");
 });

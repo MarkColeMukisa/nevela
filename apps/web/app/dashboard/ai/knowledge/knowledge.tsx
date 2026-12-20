@@ -81,8 +81,9 @@ function AddDocument({ maxCharacters, onDone }: { maxCharacters: number; onDone:
       setText(found);
       setSource(file.name);
       if (title.trim() === "") setTitle(file.name.replace(/\.[^.]+$/, ""));
-    } catch {
-      setTrouble(`${file.name} couldn't be read. If it's a PDF with a password, remove it first.`);
+    } catch (caught) {
+      // A spreadsheet is read by the API, which says why it couldn't; a PDF here, in the browser.
+      setTrouble(caught instanceof Error && caught.message.startsWith(file.name) ? caught.message : `${file.name} couldn't be read. If it's a PDF with a password, remove it first.`);
     } finally {
       setReading(false);
     }

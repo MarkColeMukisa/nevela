@@ -121,6 +121,8 @@ function Screens() {
             <Stack.Screen name="devices" options={{ title: "Devices" }} />
             <Stack.Screen name="agents" options={{ title: "AI agents" }} />
             <Stack.Screen name="assistant/index" options={{ title: "Assistant" }} />
+            <Stack.Screen name="assistant/knowledge" options={{ title: "Knowledge" }} />
+            <Stack.Screen name="assistant/instructions" options={{ title: "Instructions" }} />
             <Stack.Screen name="assistant/[id]" options={{ title: "Assistant" }} />
             <Stack.Screen name="chat-apps" options={{ title: "Chat apps" }} />
             <Stack.Screen name="change-password" options={{ title: "Change password" }} />

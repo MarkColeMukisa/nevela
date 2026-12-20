@@ -3,13 +3,17 @@
  * person saw. pdf.js is loaded the first time a PDF is picked, never with the page.
  */
 
+import { fileText } from "./file-text";
+
 const TEXTS = [".txt", ".md", ".markdown", ".csv", ".tsv", ".json", ".log", ".yaml", ".yml", ".html", ".xml"];
 const PDFS = [".pdf"];
+/** Read by the API (PUT _nevela/uploads/text), each sheet as CSV. */
+const SHEETS = [".xlsx"];
 
 /** What the picker offers and the reader can read: one list, so they can't disagree. */
-export const DOCUMENT_ACCEPT = [...PDFS, ...TEXTS].join(",");
+export const DOCUMENT_ACCEPT = [...PDFS, ...SHEETS, ...TEXTS].join(",");
 
-export const DOCUMENT_TYPES = "PDF, text, Markdown, CSV and JSON";
+export const DOCUMENT_TYPES = "PDF, Excel (.xlsx), text, Markdown, CSV and JSON";
 
 export function extensionOf(name: string): string {
   const dot = name.lastIndexOf(".");
@@ -19,9 +23,9 @@ export function extensionOf(name: string): string {
 /** Why a file can't be read, or null when it can. A dragged or renamed file skips the picker's filter, so this is checked again. */
 export function unreadable(name: string): string | null {
   const extension = extensionOf(name);
-  if (PDFS.includes(extension) || TEXTS.includes(extension)) return null;
+  if (PDFS.includes(extension) || SHEETS.includes(extension) || TEXTS.includes(extension)) return null;
   if ([".docx", ".doc", ".odt", ".pages", ".rtf"].includes(extension)) return `${name} is a word-processor file. Save it as PDF, or paste its text.`;
-  if ([".xlsx", ".xls", ".ods", ".numbers"].includes(extension)) return `${name} is a spreadsheet. Save it as CSV, or paste its text.`;
+  if ([".xls", ".ods", ".numbers"].includes(extension)) return `${name} is an older or other kind of spreadsheet. Save it as .xlsx or CSV.`;
   return `${name} isn't a kind this can read (${DOCUMENT_TYPES}). Paste its text instead.`;
 }
 
@@ -30,7 +34,13 @@ export function unreadable(name: string): string | null {
  * scanned PDF is pictures of words, and the caller says so rather than saving a blank.
  */
 export async function readDocument(file: File): Promise<string> {
-  return PDFS.includes(extensionOf(file.name)) ? readPdf(file) : file.text();
+  const extension = extensionOf(file.name);
+  if (SHEETS.includes(extension)) {
+    const read = await fileText(file);
+    if (!read.ok) throw new Error(read.error);
+    return read.text;
+  }
+  return PDFS.includes(extension) ? readPdf(file) : file.text();
 }
 
 async function readPdf(file: File): Promise<string> {

@@ -8,6 +8,19 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+### Added
+
+- **Excel and PDF files for the assistant.** A message can take an Excel workbook (.xlsx, read as CSV a sheet at a time) or a PDF, as well as CSV and text, on the dashboard and in the phone app; so can the knowledge base. The API reads them (`PUT /_nevela/uploads/text`). See [Assistant](apps/docs/src/content/docs/guides/assistant.md#in-the-chat).
+- **Files and the knowledge base on the phone.** Attach files to a message with the paperclip; add documents to the knowledge base from a file or pasted text, try a question, remove one.
+- **Instructions** (**AI → Instructions**, and on the phone): what the assistant and AI apps connected over MCP are told about the business. Staff read them; an administrator changes them after confirming it's them. `NEVELA_MCP_INSTRUCTIONS` still works and is told first. Run `php nevela migrate` once, for the `nevela_settings` table that keeps them. See [Instructions](apps/docs/src/content/docs/guides/assistant.md#instructions).
+- **`php nevela share`** puts the API on a public `https` address while it runs (Cloudflare's free quick tunnel), for Telegram, Slack and AI apps, and points Telegram's bot at it. Development only. See [commands](apps/docs/src/content/docs/reference/commands.md#nevela-share).
+
+### Changed
+
+- `nevela/laravel` now requires `smalot/pdfparser` (LGPL-3.0) and PHP's `zip` extension, to read PDFs and Excel workbooks.
+- The phone app adds `expo-document-picker`, which has native code: make a new build of the app (Expo Go already has it). An update sent to an older build still opens; choosing a file there asks for the new build.
+- A request a tunnel on the API's computer carries in from the internet (it has Cloudflare's `Cf-Connecting-IP`) is no longer taken for the dashboard or for that computer, in development: it is counted, blocked and logged by the visitor's own address.
+
 ## [0.56.0] - 2026-12-20
 
 *The assistant in the phone app*

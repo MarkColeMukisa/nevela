@@ -3184,13 +3184,14 @@
         },
         {
             "name": "nevela/laravel",
-            "version": "dev-converse",
+            "version": "dev-ai-extras",
             "dist": {
                 "type": "path",
                 "url": "../../packages/laravel",
-                "reference": "47376433efffbaa896949a8929fa47e67f5c2402"
+                "reference": "e571ecac8ab9957c5ba9dc3559c6873ad16d6881"
             },
             "require": {
+                "ext-zip": "*",
                 "giggsey/libphonenumber-for-php-lite": "^9.0",
                 "illuminate/console": "^13.0",
                 "illuminate/database": "^13.0",
@@ -3202,7 +3203,8 @@
                 "laravel/socialite": "^5.31",
                 "lbuchs/webauthn": "^2.2",
                 "maxmind-db/reader": "^1.12",
-                "php": "^8.5"
+                "php": "^8.5",
+                "smalot/pdfparser": "^2.15"
             },
             "require-dev": {
                 "phpunit/phpunit": "^12.0"
@@ -4323,6 +4325,58 @@
             },
             "time": "2026-11-14T23:23:20+00:00",
             "published-time": "2026-11-14T23:35:39+00:00"
+        },
+        {
+            "name": "smalot/pdfparser",
+            "version": "v2.15.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/smalot/pdfparser.git",
+                "reference": "5554d3d8e075332e591b6f16923ebc8bc0823e07"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/smalot/pdfparser/zipball/5554d3d8e075332e591b6f16923ebc8bc0823e07",
+                "reference": "5554d3d8e075332e591b6f16923ebc8bc0823e07",
+                "shasum": ""
+            },
+            "require": {
+                "ext-iconv": "*",
+                "ext-zlib": "*",
+                "php": ">=7.1",
+                "symfony/polyfill-mbstring": "^1.18"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-0": {
+                    "Smalot\\PdfParser\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "LGPL-3.0"
+            ],
+            "authors": [
+                {
+                    "name": "Sebastien MALOT",
+                    "email": "sebastien@malot.fr"
+                }
+            ],
+            "description": "Pdf parser library. Can read and extract information from pdf file.",
+            "homepage": "https://www.pdfparser.org",
+            "keywords": [
+                "extract",
+                "parse",
+                "parser",
+                "pdf",
+                "text"
+            ],
+            "support": {
+                "issues": "https://github.com/smalot/pdfparser/issues",
+                "source": "https://github.com/smalot/pdfparser/tree/v2.15.0"
+            },
+            "time": "2026-12-07T11:19:25+00:00",
+            "published-time": "2026-12-07T11:25:04+00:00"
         },
         {
             "name": "symfony/clock",
