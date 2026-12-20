@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-20
+
+*Excel and PDF for the assistant, and instructions*
+
 ### Added
 
 - **Excel and PDF files for the assistant.** A message can take an Excel workbook (.xlsx, read as CSV a sheet at a time) or a PDF, as well as CSV and text, on the dashboard and in the phone app; so can the knowledge base. The API reads them (`PUT /_nevela/uploads/text`). See [Assistant](apps/docs/src/content/docs/guides/assistant.md#in-the-chat).
@@ -1305,7 +1309,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.56.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.57.0...HEAD
+[0.57.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.56.0...v0.57.0
 [0.56.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.55.0...v0.56.0
 [0.55.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.54.0...v0.55.0
 [0.54.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.53.0...v0.54.0
