@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-20
+
+*Ask the assistant from Slack and Telegram*
+
 ### Added
 
 - **The assistant in Slack and Telegram**, built on [laravel/converse](https://laravel.com/docs/converse). Staff send it a direct message and it answers from the records as them, with the same tools and knowledge base; every change waits for their yes in the chat, and the activity log says "via Telegram" or "via Slack". Set an app up with `php artisan converse:setup telegram` (or `slack`); each person connects their own chat account under the new **Account → Chat apps**, with a code, after confirming it's them; they're emailed when one is connected, and a password reset ends every connection, as it ends agent keys. Staff only, direct messages only unless `NEVELA_CHAT_CHANNELS=true`, and answers need a queue worker. New tables `converse_threads`, `converse_messages` and `converse_linked_accounts`: run `php nevela migrate`. See [Chat apps](apps/docs/src/content/docs/guides/chat-apps.md).
@@ -1279,7 +1283,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.54.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.55.0...HEAD
+[0.55.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.54.0...v0.55.0
 [0.54.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.53.0...v0.54.0
 [0.53.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.52.0...v0.53.0
 [0.52.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.51.0...v0.52.0
