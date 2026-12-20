@@ -8,6 +8,11 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+### Added
+
+- **The assistant in the phone app**, for staff, under **More → Assistant**: the same conversations as the dashboard's, what each step did, a **Yes** or **No** to every change it asks to make, and its answers' lists and tables laid out for a phone. Files can't be attached from the phone yet. See [Assistant](apps/docs/src/content/docs/guides/assistant.md#on-the-phone).
+- **Chat apps in the phone app** (**More → Chat apps**): connect Slack or Telegram to the assistant, and disconnect, as on the dashboard.
+
 ## [0.55.0] - 2026-12-20
 
 *Ask the assistant from Slack and Telegram*

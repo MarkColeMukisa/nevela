@@ -29,7 +29,7 @@ An app isn't listened to until all its variables are set: without its secret, an
 
 ## Connecting your account
 
-Each person connects their own chat account under **Account → Chat apps** in the dashboard. Press **Connect** next to the app:
+Each person connects their own chat account under **Account → Chat apps** in the dashboard, or **More → Chat apps** in the phone app. Press **Connect** next to the app:
 
 - **Telegram**: press **Open Telegram**, then **Start**. The code is sent for you.
 - **Slack**: copy the code and send it to the app's bot in a direct message.
@@ -38,7 +38,7 @@ A connected chat account acts as you, as an [agent key](/guides/ai-agents/) does
 
 - **You confirm it's you** before a code is made, and you're **emailed** when a chat account is connected.
 - A code works once and lasts 15 minutes. Whoever sends it first is connected as you, so never post it in a channel.
-- **Disconnect** on the same page stops it acting as you. Resetting your password, changing it with "sign out other devices", saying a sign-in wasn't you, or an administrator switching your account off disconnects every chat account, as it ends agent keys.
+- **Disconnect** on the same page, on either, stops it acting as you. Resetting your password, changing it with "sign out other devices", saying a sign-in wasn't you, or an administrator switching your account off disconnects every chat account, as it ends agent keys.
 - An account removed for good takes its chat accounts and its direct-message conversations with it. Conversations in channels, and those of an account that was closed before it was removed, go when Converse prunes them: each night, once idle for 60 days (`CONVERSE_STORAGE_RETENTION`).
 
 Someone who hasn't connected is told where to do it, and nothing is run for them.

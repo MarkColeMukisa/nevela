@@ -253,7 +253,8 @@ async function request<T>(path: string, { method = "GET", body, file, form, quer
 
 export const api = {
   get: <T>(path: string, query?: Options["query"], options: Pick<Options, "auth"> = {}) => request<T>(path, { query, ...options }),
-  post: <T>(path: string, body?: unknown, options: Pick<Options, "auth"> = {}) => request<T>(path, { method: "POST", body: body ?? {}, ...options }),
+  /** `timeout` for the few requests that take longer than a moment on the server: an assistant's turn. */
+  post: <T>(path: string, body?: unknown, options: Pick<Options, "auth" | "timeout"> = {}) => request<T>(path, { method: "POST", body: body ?? {}, ...options }),
   patch: <T>(path: string, body: unknown) => request<T>(path, { method: "PATCH", body }),
   put: <T>(path: string, body: unknown) => request<T>(path, { method: "PUT", body }),
   delete: <T = null>(path: string) => request<T>(path, { method: "DELETE" }),

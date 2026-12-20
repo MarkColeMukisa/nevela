@@ -156,6 +156,14 @@ class ChatTest extends TestCase
         $this->say('hello', from: 'T9');
         $this->assertStringContainsString('/dashboard/account/chat', implode("\n", $this->said($chat)));
 
+        // An app with no dashboard (a mobile app alone): connected from the phone.
+        config(['nevela.dashboard' => false]);
+        $this->say('hello', from: 'T9');
+        $told = $this->said($chat);
+        $this->assertStringContainsString('More → Chat apps', end($told));
+        $this->assertStringNotContainsString('/dashboard', end($told));
+        config(['nevela.dashboard' => true]);
+
         // Connected, but not staff.
         $customer = $this->person('USER', 'cy@example.com');
         Converse::linkAccount('telegram', 'T8', $customer);
