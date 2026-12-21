@@ -23,8 +23,8 @@ VUS="${VUS:-50}"
 DURATION="${DURATION:-30s}"
 WARMUP="${WARMUP:-8s}"
 SCENARIOS="${SCENARIOS:-show list write mixed}"
-APPS="${APPS:-laravel laravel-auth nevela laravel-auth-octane nevela-octane grit bun rust nextjs}"
-ALL_APPS="laravel laravel-auth nevela laravel-auth-octane nevela-octane grit bun rust nextjs"
+APPS="${APPS:-laravel laravel-auth nevela laravel-auth-octane nevela-octane nevela-go grit bun rust nextjs}"
+ALL_APPS="laravel laravel-auth nevela laravel-auth-octane nevela-octane nevela-go grit bun rust nextjs"
 OUT="${OUT:-results/latest}"
 K6_IMAGE=grafana/k6:1.8.2
 NETWORK=nevela-bench_default
@@ -35,7 +35,7 @@ export APP_CPUS="${APP_CPUS:-1}" PG_CPUS="${PG_CPUS:-2}" FPM_WORKERS="${FPM_WORK
 seconds() { echo "${1%s}"; }
 case "$DURATION$WARMUP" in *[!0-9s]* | *m*) echo "DURATION and WARMUP are in seconds: 30s" >&2; exit 2 ;; esac
 
-database() { case "$1" in nevela*) echo bench_nevela ;; grit) echo bench_grit ;; bun) echo bench_bun ;; rust) echo bench_rust ;; nextjs) echo bench_nextjs ;; *) echo bench_laravel ;; esac; }
+database() { case "$1" in nevela-go) echo bench_nevela_go ;; nevela*) echo bench_nevela ;; grit) echo bench_grit ;; bun) echo bench_bun ;; rust) echo bench_rust ;; nextjs) echo bench_nextjs ;; *) echo bench_laravel ;; esac; }
 # Grit, Bun, Rust and Next.js name their routes Grit's way: /api/v1/products?page_size=20.
 prefix() { case "$1" in grit | bun | rust | nextjs) echo /api/v1 ;; *) echo /api ;; esac; }
 page_param() { case "$1" in grit | bun | rust | nextjs) echo page_size ;; *) echo perPage ;; esac; }
@@ -68,6 +68,7 @@ reset_products() {
   # And what each app writes as it goes, which grows as the products do: Nevela's sealed
   # activity log (its head back to the start), its security log and the bell; Grit's activity log.
   case "$1" in
+    nevela-go) psql_in -d "$db" -c "TRUNCATE nevela_activity, nevela_activity_anchors, nevela_notifications; UPDATE nevela_activity_head SET seq = 0, hash = '', key_id = NULL, seal = NULL;" >/dev/null ;;
     nevela*) psql_in -d "$db" -c "TRUNCATE nevela_activity, nevela_activity_anchors, nevela_security_events, nevela_notifications; UPDATE nevela_activity_head SET seq = 0, hash = '', key_id = NULL, seal = NULL;" >/dev/null ;;
     grit) psql_in -d "$db" < seed/grit-reset.sql >/dev/null ;;
   esac
@@ -100,11 +101,12 @@ if measured grit; then
   [ -d apps/grit-bench ] && [ -f apps/grit-seed ] || ./apps/grit.sh
   docker compose build grit
 fi
+if measured nevela-go; then docker compose build nevela-go; fi
 if measured bun; then docker compose build bun; fi
 if measured rust; then docker compose build rust; fi
 if measured nextjs; then docker compose build nextjs; fi
 docker compose up -d --wait postgres
-for db in bench_laravel bench_nevela bench_grit bench_bun bench_rust bench_nextjs; do
+for db in bench_laravel bench_nevela bench_nevela_go bench_grit bench_bun bench_rust bench_nextjs; do
   psql_in -d bench -c "DROP DATABASE IF EXISTS $db WITH (FORCE);" -c "CREATE DATABASE $db;" >/dev/null
 done
 
@@ -119,6 +121,13 @@ artisan nevela nevela:user --name=Bench --email=bench@example.com \
   --password="bench-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')" --no-interaction >/dev/null
 artisan nevela bench:token | tr -d '\r\n' > "$OUT/token-nevela"
 stop_apps
+# Nevela on Go: its own migrations, and its first account, an administrator, with a token.
+if measured nevela-go; then
+  start_app nevela-go
+  docker compose exec -T nevela-go app migrate --force >/dev/null
+  docker compose exec -T nevela-go app bench:token | tr -d '\r\n' > "$OUT/token-nevela-go"
+  stop_apps
+fi
 # Grit, Bun, Rust and Next.js: Grit's own migrations make all their tables, so they are one table, and
 # Grit's seeder makes its administrator (admin@example.com), who signs in for a token.
 SECRET=bench-only-not-a-secret-0123456789abcdef0123456789
@@ -160,6 +169,11 @@ if ! diff -u "$OUT/schema-bench_laravel.sql" "$OUT/schema-bench_nevela.sql"; the
   echo "!! the products tables differ: fix the plain app's migration first" >&2
   exit 1
 fi
+if measured nevela-go; then
+  docker compose exec -T postgres pg_dump -U bench --schema-only --no-owner --table=products bench_nevela_go \
+    | grep -vE '^(--|SET |SELECT pg_catalog|[\](un)?restrict )' | grep -v '^$' > "$OUT/schema-bench_nevela_go.sql"
+  diff -u "$OUT/schema-bench_laravel.sql" "$OUT/schema-bench_nevela_go.sql" || { echo "!! Nevela on Go's products table differs" >&2; exit 1; }
+fi
 # Grit's table is Grit's own. Bun's, Rust's and Next.js's come from the same migrations, so they have to be the same.
 if measured grit || measured bun || measured rust || measured nextjs; then
   for db in bench_grit bench_bun bench_rust bench_nextjs; do
@@ -182,6 +196,7 @@ fi
   echo "php: $(docker compose exec -T nevela php -r 'echo PHP_VERSION;')"
   echo "laravel: $(artisan nevela --version --no-ansi | tr -d '\r')"
   if measured grit; then echo "grit: $(grit version 2>/dev/null | awk '{print $NF}'), $(sed -n 's/^go /go /p' apps/grit-bench/apps/api/go.mod | head -1)"; fi
+  if measured nevela-go; then echo "nevela-go: go $(sed -n 's|^FROM golang:\([0-9.]*\).*|\1|p' apps/nevela-go/Dockerfile), laravel go $(sed -n 's|^.go.laravel.com \(v[0-9.]*\)$|\1|p' ../apps/api-go/go.mod)"; fi
   if measured bun; then echo "bun: $(sed -n 's|^FROM oven/bun:\([^ ]*\).*|\1|p' apps/bun/Dockerfile)"; fi
   if measured rust; then echo "rust: $(sed -n 's|^FROM rust:\([0-9.]*\).*|\1|p' apps/rust/Dockerfile), axum $(grep -A1 '^name = "axum"$' apps/rust/Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')"; fi
   if measured nextjs; then echo "nextjs: $(node -p "const l=require('./apps/nextjs/package-lock.json').packages; 'next ' + l['node_modules/next'].version + ', prisma ' + l['node_modules/@prisma/client'].version")"; fi

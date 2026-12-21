@@ -148,6 +148,31 @@ services:
       OCTANE_SERVER: frankenphp
       OCTANE_WORKERS: "${FPM_WORKERS:-8}"
 
+  # Nevela on Laravel Go (apps/nevela-go): the same products API as Nevela's, on the Go
+  # prototype's Nevela (apps/api-go): its bearer tokens, permissions, block list, scanner
+  # shield and sealed activity log, written after the answer as the PHP app writes it.
+  nevela-go:
+    <<: *app
+    image: nevela-bench/nevela-go
+    build:
+      context: ..
+      dockerfile: benchmarks/apps/nevela-go/Dockerfile
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      LOG_LEVEL: error
+      # Laravel Go trusts only the host in APP_URL in production: the name k6 asks for.
+      APP_URL: http://nevela-go:8080
+      DATABASE_URL: postgres://bench@postgres:5432/bench_nevela_go?sslmode=disable
+      # As many connections as the other compiled apps get.
+      DB_MAX_CONNECTIONS: "100"
+      CACHE_STORE: memory
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: "8080"
+      # Go's scheduler, to the CPUs the app is given.
+      GOMAXPROCS: "${APP_CPUS:-1}"
+
   # ── The rally's other contenders ──────────────────────────────────────
   # Grit: a plain `grit new --api` with `grit generate resource Product` (apps/grit.sh), as
   # Grit's own harness builds it, in its own image. Run as Grit's harness runs it: Sentinel,
