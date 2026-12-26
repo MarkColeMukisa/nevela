@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Nevela\Laravel\Access\Access;
@@ -111,7 +112,8 @@ class BackupsTest extends TestCase
         // Putting it back names it again, and is confirmed.
         $this->app['auth']->forgetGuards();
         $this->postJson("/api/_nevela/backups/{$name}/restore", [], $as)->assertUnprocessable();
-        $restored = $this->confirmed('POST', "/api/_nevela/backups/{$name}/restore?confirm={$name}", $as)->assertOk();
+        $restored = $this->confirmed('POST', "/api/_nevela/backups/{$name}/restore?confirm={$name}", $as);
+        $this->assertSame(200, $restored->status(), (string) $restored->json('message'));
         $safety = $restored->json('safety');
         $this->assertStringContainsString('-before-restore.', $safety);
         // Bo joined after it: gone. Ada, Ed and her sign-in were in it: still there.
@@ -157,7 +159,7 @@ class BackupsTest extends TestCase
 
         $this->person('USER', 'bo@example.com', 'Bo');
         $this->artisan('nevela:backup:restore', ['name' => 'nothing.sql.gz', '--force' => true])->assertFailed();
-        $this->artisan('nevela:backup:restore', ['--latest' => true, '--force' => true])->assertSuccessful();
+        $this->assertSame(0, Artisan::call('nevela:backup:restore', ['--latest' => true, '--force' => true]), Artisan::output());
         $this->assertNull(User::query()->where('email', 'bo@example.com')->first());
         $this->assertNotNull(User::query()->where('email', 'ada@example.com')->first());
     }
