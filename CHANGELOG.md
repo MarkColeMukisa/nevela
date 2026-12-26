@@ -8,6 +8,10 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-26
+
+*Database backups, and five more looks to choose from*
+
 ### Added
 
 - **Five more looks, and `nevela new` asks which.** Grit's own four, `aurola`, `atlas`, `aurora` and `pulse`, with their colours, type and sign-in layouts, and `checker`, from the Larex point of sale: black and white like a till receipt, with a barcode across a dark panel. `nevela new` asks for the look after which apps (or `--theme <name>`), and sets it for the web apps (`apps/web/lib/site.ts`) and the phone app (`packages/shared/themes.ts`), which now has a palette for every look. `mono` stays the default. See [The web app](apps/docs/src/content/docs/guides/web-app.md).
@@ -1318,7 +1322,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.57.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.58.0...HEAD
+[0.58.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.57.0...v0.58.0
 [0.57.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.56.0...v0.57.0
 [0.56.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.55.0...v0.56.0
 [0.55.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.54.0...v0.55.0
