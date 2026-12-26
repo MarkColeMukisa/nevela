@@ -353,6 +353,28 @@ Emptying removes what it can and counts the rest in `kept`.
 
 A unique value held by a deleted record is still taken. Creating another with it answers 422, with a message that says the value belongs to a record in the trash.
 
+## Backups
+
+Copies of the whole database, for administrators only; anyone else gets 403. `{name}` is a backup's file name, such as `2026-12-26-033000-scheduled.sqlite.gz`. See [Backups](/guides/backups/).
+
+| Request | What it does | Success |
+|---|---|---|
+| `GET /_nevela/backups` | The backups, the latest first, and how they are kept | `200 { data, disk, keep, schedule, driver, problem, mayRestore }` |
+| `POST /_nevela/backups` | Back up now | `201 { data }` |
+| `POST /_nevela/backups/{name}/download` | A download link that works once, for five minutes. Asks the caller to [confirm it's them](#confirming-its-you). | `200 { path }` |
+| `GET /_nevela/backups/{name}/file?ticket=…` | The file, gzipped, for the person the link was made for | `200` |
+| `POST /_nevela/backups/{name}/restore?confirm={name}` | Put it back, after backing up now. Asks the caller to confirm it's them. | `200 { restored, safety }` |
+| `DELETE /_nevela/backups/{name}?confirm={name}` | Remove it. Asks the caller to confirm it's them. | `200 { removed }` |
+
+`safety` is the name of the backup made just before the restore: restoring it undoes the restore.
+
+| Refusal | Status |
+|---|---|
+| Restoring or removing without `confirm` set to the backup's name | 422 |
+| Restoring when `backups.restore_from_dashboard` is off | 403 |
+| A download link that was used, ran out, or was made for someone else | 403 |
+| A backup or restore already running | 409 |
+
 ## Notifications
 
 The dashboard's bell. Each person reads and marks only their own; see [Notifications](/guides/notifications/).

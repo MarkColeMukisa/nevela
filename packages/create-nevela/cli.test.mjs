@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { ATTEMPTS, worthRetrying } from './composer.mjs';
-import { choiceProblem, decide, defaultPackageManager, MAILERS, runBin, setEnv, TIERS, withMail } from './choices.mjs';
+import { choiceProblem, decide, defaultPackageManager, MAILERS, runBin, setEnv, THEMES, TIERS, withMail, withPhoneTheme, withSiteTheme } from './choices.mjs';
 import { PHP_LINE, phpIsRecentEnough, phpVersionOf } from './requirements.mjs';
 import { banner, ROWS, TAGLINE, WIDTH } from './banner.mjs';
 import { get } from './net.mjs';
@@ -388,18 +388,18 @@ test('a step is one line: what was made, what there is to say about it, and how 
 
 test('which apps and which mailer: an option decides, else the answer, else web and Resend', async () => {
   // Nobody to ask (CI, -y, a pipe): never a question.
-  assert.deepEqual(await decide({}, null), { tier: 'web', mail: 'resend' });
+  assert.deepEqual(await decide({}, null), { tier: 'web', theme: 'mono', mail: 'resend' });
   // --mobile from before there were tiers still means a phone app beside the dashboard.
-  assert.deepEqual(await decide({ mobile: true }, null), { tier: 'both', mail: 'resend' });
-  assert.deepEqual(await decide({ tier: 'mobile', mail: 'brevo', mobile: true }, null), { tier: 'mobile', mail: 'brevo' });
+  assert.deepEqual(await decide({ mobile: true }, null), { tier: 'both', theme: 'mono', mail: 'resend' });
+  assert.deepEqual(await decide({ tier: 'mobile', theme: 'checker', mail: 'brevo', mobile: true }, null), { tier: 'mobile', theme: 'checker', mail: 'brevo' });
 
   // Asked only what no option said.
   const asked = [];
-  const ask = async (question, choices) => { asked.push(question); return choices === TIERS ? 'mobile' : 'smtp'; };
-  assert.deepEqual(await decide({}, ask), { tier: 'mobile', mail: 'smtp' });
-  assert.equal(asked.length, 2);
+  const ask = async (question, choices) => { asked.push(question); return choices === TIERS ? 'mobile' : choices === THEMES ? 'pulse' : 'smtp'; };
+  assert.deepEqual(await decide({}, ask), { tier: 'mobile', theme: 'pulse', mail: 'smtp' });
+  assert.equal(asked.length, 3);
   asked.length = 0;
-  assert.deepEqual(await decide({ tier: 'web' }, ask), { tier: 'web', mail: 'smtp' });
+  assert.deepEqual(await decide({ tier: 'web', theme: 'atlas' }, ask), { tier: 'web', theme: 'atlas', mail: 'smtp' });
   assert.equal(asked.length, 1);
 
   assert.equal(choiceProblem('tier', 'desktop', TIERS), '--tier must be one of: web, both, mobile, admin. You gave "desktop".');
@@ -542,4 +542,25 @@ test('a package\'s own command is run each package manager\'s way', () => {
   assert.equal(runBin('pnpm', 'expo start'), 'pnpm exec expo start');
   assert.equal(runBin('yarn', 'expo start'), 'yarn expo start');
   assert.equal(runBin('npm', 'expo start'), 'npx expo start');
+});
+
+test('the looks the installer offers are the web themes and the phone themes, by the same names', () => {
+  const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  const web = fs.readFileSync(path.join(repo, 'apps/web/lib/theme.ts'), 'utf8');
+  const webNames = [...web.slice(web.indexOf('export const THEMES'), web.indexOf('} as const;')).matchAll(/^ {2}([a-z]+): \{$/gm)].map((match) => match[1]);
+  const phone = fs.readFileSync(path.join(repo, 'packages/shared/themes.ts'), 'utf8');
+  const phoneNames = [...phone.slice(phone.indexOf('export const themes')).matchAll(/^ {2}([a-z]+)[:,]/gm)].map((match) => match[1]);
+  assert.deepEqual([...Object.keys(THEMES)].sort(), [...webNames].sort());
+  for (const name of Object.keys(THEMES)) assert.ok(phoneNames.includes(name), `packages/shared/themes.ts has no "${name}"`);
+  // Mono first: what someone who isn't asked gets, and what apps always had.
+  assert.equal(Object.keys(THEMES)[0], 'mono');
+  const css = fs.readFileSync(path.join(repo, 'apps/web/app/globals.css'), 'utf8');
+  for (const name of webNames.filter((name) => name !== 'default')) assert.ok(css.includes(`[data-theme="${name}"] {`), `globals.css has no ${name} block`);
+
+  // Written into the two files a new app reads it from.
+  const site = fs.readFileSync(path.join(repo, 'apps/web/lib/site.ts'), 'utf8');
+  assert.match(withSiteTheme(site, 'checker'), /^\s*theme: "checker" as ThemeName,$/m);
+  assert.match(withPhoneTheme(phone, 'aurola'), /^export const theme: ThemeName = "aurola";$/m);
+  assert.throws(() => withSiteTheme('nothing here', 'pulse'));
+  assert.equal(choiceProblem('theme', 'neon', THEMES), `--theme must be one of: ${Object.keys(THEMES).join(', ')}. You gave "neon".`);
 });

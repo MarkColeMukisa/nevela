@@ -72,6 +72,7 @@ export default defineConfig({
             { label: "Security", slug: "guides/security" },
             { label: "Deleted accounts", slug: "guides/deleted-accounts" },
             { label: "The trash", slug: "guides/trash" },
+            { label: "Backups", slug: "guides/backups" },
             { label: "Notifications", slug: "guides/notifications" },
             { label: "Assistant", slug: "guides/assistant" },
             { label: "Chat apps (Slack, Telegram)", slug: "guides/chat-apps" },
