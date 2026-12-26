@@ -24,6 +24,11 @@ const COLOURS: Record<ThemeName, { brand: string; on: string }> = {
   sky: { brand: "#0051c3", on: "#ffffff" },
   mono: { brand: "#0a0a0a", on: "#ffffff" },
   emerald: { brand: "#3ecf8e", on: "#0f1f17" },
+  aurola: { brand: "#5b47e0", on: "#ffffff" },
+  atlas: { brand: "#2563eb", on: "#ffffff" },
+  aurora: { brand: "#1d1d1f", on: "#ffffff" },
+  pulse: { brand: "#0051c3", on: "#ffffff" },
+  checker: { brand: "#0a0a0a", on: "#ffffff" },
 };
 
 export const brand = COLOURS[activeTheme];

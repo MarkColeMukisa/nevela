@@ -123,7 +123,23 @@ To change a page's layout, edit the page under `app/dashboard/<slug>/`. For exam
 
 ## The app's name and theme
 
-`lib/site.ts` holds the name, tagline and the text on the sign-in and home pages. Its `theme` picks the look: `default`, `coral`, `amber`, `sky`, `mono` or `emerald`.
+`lib/site.ts` holds the name, tagline and the text on the sign-in and home pages. Its `theme` picks the look, which `nevela new` asks for (or `--theme`):
+
+| Theme | Look |
+| --- | --- |
+| `mono` | Black and white on a fine grid, a showcase beside the form. The default. |
+| `default` | Calm and centred, indigo accents. |
+| `coral` | Warm and rounded, a card floating over the page. |
+| `amber` | Plain and direct, a boxed form with pill buttons. |
+| `sky` | Crisp blue, a bold heading with social sign-in first. |
+| `emerald` | Fresh green, the form beside a customer quote. |
+| `aurola` | Grit's house look: one violet accent, the form beside a dark panel. |
+| `atlas` | Grit's slate and blue, the form beside an indigo panel. |
+| `aurora` | Grit's quiet monochrome: a card on a soft grey wash, pill buttons. |
+| `pulse` | Grit's deep blue with one orange accent, the form beside a bold panel. |
+| `checker` | Black and white like a till receipt: a barcode across a dark panel and a receipt's tear-line. |
+
+The phone app takes the same look from `theme` in `packages/shared/themes.ts`: change both to keep the two alike.
 
 A new app's quote is Nevela's own, from the person who made it, and its logo strip lists apps built with Nevela. Put your own in `testimonial` and `customers`. A customer can have an `href`, and an empty `customers` hides the strip.
 

@@ -15,7 +15,7 @@ import path from 'node:path';
 import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { banner } from './banner.mjs';
-import { choiceProblem, decide, defaultPackageManager, MAILERS, runBin, TIERS, withMail } from './choices.mjs';
+import { choiceProblem, decide, defaultPackageManager, MAILERS, runBin, THEMES, TIERS, withMail, withPhoneTheme, withSiteTheme } from './choices.mjs';
 import { PHP_LINE, phpIsRecentEnough, phpVersionOf } from './requirements.mjs';
 import { ATTEMPTS, worthRetrying } from './composer.mjs';
 import { isNewer, latestRelease, onPackagist } from './packagist.mjs';
@@ -111,6 +111,7 @@ const help = (pm = detectPackageManager()) => `  Create a new Nevela app: a Lara
     nevela deploy:check        On the server: the scheduler, a queue worker, mail and the dashboard
     nevela openapi [--output=openapi.json]  The API as an OpenAPI document, from the resources
     nevela push <email>        Send a test push to someone's phones, and show what became of it
+    nevela backup [--list]     Back up the database now; backup:restore <name> puts one back
     nevela seed | user | generate | migrate | trash | disposable | artisan <command>
 
   ${bold('Options')}
@@ -119,6 +120,9 @@ const help = (pm = detectPackageManager()) => `  Create a new Nevela app: a Lara
                                staff admin (apps/admin) and the API. both: those and a phone app
                                (Expo). mobile: the API and a phone app. admin: the API and the
                                admin, with no public site. Default: web.
+    --theme <name>             The look of the web apps and the phone app: mono (the default),
+                               default, coral, amber, sky, emerald, aurola, atlas, aurora, pulse
+                               or checker. Change it later in apps/web/lib/site.ts.
     --mail <resend|brevo|smtp> How it sends email on a server. Default: resend. On this computer
                                emails go to the log until you set MAIL_MAILER in apps/api/.env.
     --pm <bun|npm|pnpm|yarn>   Package manager for the web apps and the phone app. Default: the
@@ -239,12 +243,12 @@ function parseArgs(argv) {
     else if (arg === '--no-git') options.git = false;
     else if (arg === '--no-dev-tools' || arg === '--fast') options.devTools = false;
     else if (arg === '--bundled-package') options.bundledPackage = true;
-    else if (arg === '--tier' || arg === '--mail' || arg.startsWith('--tier=') || arg.startsWith('--mail=')) {
-      const key = arg.slice(2, 6);
-      const value = arg.includes('=') ? arg.slice(7) : argv[++i];
+    else if (/^--(tier|mail|theme)(=|$)/.test(arg)) {
+      const key = arg.slice(2).split('=')[0];
+      const value = arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : argv[++i];
       // Given without a value, it isn't left off: the default would be a choice nobody made.
       if (value === undefined || value === '' || value.startsWith('-')) {
-        options.problem ??= `--${key} needs a value: ${Object.keys(key === 'tier' ? TIERS : MAILERS).join(', ')}.`;
+        options.problem ??= `--${key} needs a value: ${Object.keys({ tier: TIERS, mail: MAILERS, theme: THEMES }[key]).join(', ')}.`;
         if (value?.startsWith('-')) i--;
       } else options[key] = value;
     }
@@ -257,7 +261,7 @@ function parseArgs(argv) {
     else options.problem ??= `Unexpected argument "${arg}". The app name is "${options.name}".`;
   }
   // A value only a newer installer knows, the same.
-  options.problem ??= choiceProblem('tier', options.tier, TIERS) ?? choiceProblem('mail', options.mail, MAILERS);
+  options.problem ??= choiceProblem('tier', options.tier, TIERS) ?? choiceProblem('theme', options.theme, THEMES) ?? choiceProblem('mail', options.mail, MAILERS);
   return options;
 }
 
@@ -779,9 +783,9 @@ async function main() {
 
   const root = path.resolve(process.cwd(), name);
 
-  // Which apps, and how mail is sent: asked only of someone at a terminal, and only what no option said.
+  // Which apps, the look, and how mail is sent: asked only of someone at a terminal, and only what no option said.
   const asking = !options.yes && process.stdin.isTTY;
-  const { tier, mail } = await decide(options, asking ? askChoice : null);
+  const { tier, theme, mail } = await decide(options, asking ? askChoice : null);
   const { site: hasSite, admin: hasAdmin, mobile: hasMobile } = TIERS[tier];
   const hasWeb = hasSite || hasAdmin;
   // The blog is pages of the public site: with no site there is nowhere for it.
@@ -805,6 +809,8 @@ async function main() {
 
   // What the dashboard and the phone app both import: the brand, the themes and the layout.
   copySharedTemplate(path.join(root, 'packages', 'shared'), { title });
+  const phoneThemes = path.join(root, 'packages', 'shared', 'themes.ts');
+  fs.writeFileSync(phoneThemes, withPhoneTheme(fs.readFileSync(phoneThemes, 'utf8'), theme));
 
   // The web apps first, so their packages can download while Composer works on Laravel.
   // The two don't touch each other, and Composer is the long part.
@@ -813,6 +819,8 @@ async function main() {
   for (const { app, dir, label } of webApps) {
     await step(label, (say) => {
       copyWebTemplate(dir, { name, title, app });
+      const siteFile = path.join(dir, 'lib', 'site.ts');
+      fs.writeFileSync(siteFile, withSiteTheme(fs.readFileSync(siteFile, 'utf8'), theme));
       say.done(`Next.js · ${filesIn(dir)} files`);
     });
   }
@@ -1170,6 +1178,7 @@ async function main() {
     console.log(`  ${dim('Scan the QR code with Expo Go on a phone on the same Wi-Fi, and sign in with the same account.')}`);
   }
   console.log(`\n  Add ${blog ? 'a' : 'your first'} resource: ${dim(`${nevela} resource Product --fields="name:string, price:money"`)}`);
+  console.log(`  It has the ${THEMES[theme].label} look. Change it in ${hasWeb ? 'apps/web/lib/site.ts' : ''}${hasWeb && hasMobile ? ' and ' : ''}${hasMobile ? 'packages/shared/themes.ts' : ''}.`);
   console.log(`  Email goes to apps/api/storage/logs here. On a server, set the ${MAILERS[mail].label} settings apps/api/.env.example names in its environment.`);
   console.log(`  Check the app: ${dim(`${nevela} status`)}   Upgrade it later: ${dim(`${nevela} upgrade`)}   Everything: ${dim(nevela)}`);
   if (nevela !== 'php nevela' && nevela !== 'nevela') {

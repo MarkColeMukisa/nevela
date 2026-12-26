@@ -80,6 +80,7 @@ The file is yours, and an upgrade never changes it. A setting it doesn't have ta
 | `bulk_max` | `500` | The most rows `POST /{slug}/_bulk` creates in one request. The dashboard's "Add several" grid stops at 500 rows itself; set this lower and Laravel refuses a larger grid, saying what the limit is. |
 | `rich_text.tags`, `.attributes`, `.schemes` | the editor's toolbar; `href` on links; `http`, `https`, `mailto` | What a [rich text](/concepts/field-types/#rich-text) field keeps. Everything else is removed when a record is saved and again when it is read. |
 | `trash.days` | `30` | How many days a deleted record stays in [the trash](/guides/trash/) before it is removed for good. `null` keeps it until someone removes it. |
+| `backups.disk`, `.keep`, `.schedule`, `.at` | `local`, `14`, on, `03:30` | Where [backups](/guides/backups/#settings) are kept, how many, and when the nightly one is made. Each has a `NEVELA_BACKUP_…` variable. |
 | `public.turnstile.secret` | `TURNSTILE_SECRET_KEY` | The secret key for a form's [robot check](/guides/protecting-forms/#setting-up-turnstile). |
 | `public.turnstile.hostnames` | `TURNSTILE_HOSTNAMES`, or the web app's own | The sites a robot check may be [solved on](/guides/protecting-forms/#where-a-check-counts). Never `localhost` in production. |
 | `public.form_lifetime` | `7200` | How long a protected form can sit open before it is asked to try again, in seconds. |

@@ -12,6 +12,8 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/noto-sans";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/figtree";
+import "@fontsource-variable/onest";
+import "@fontsource-variable/instrument-sans";
 
 /**
  * What search engines and shared links are told about every page, unless the page says

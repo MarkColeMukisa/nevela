@@ -1,9 +1,10 @@
 import { site } from "./site";
 
 /**
- * The six looks every Flare app ships with. The active one sets `data-theme` on <html>;
- * app/globals.css maps it to colours, radius and type, and the auth screens pick the
- * layout below.
+ * The looks an app can take: Flare's six, Grit's four (aurola, atlas, aurora, pulse) and
+ * checker, from the Larex point of sale. `nevela new` asks which one. The active one sets
+ * `data-theme` on <html>; app/globals.css maps it to colours, radius and type, and the
+ * auth screens pick the layout below.
  */
 export const THEMES = {
   default: {
@@ -59,6 +60,53 @@ export const THEMES = {
     socialStyle: "full",
     signIn: () => ({ title: "Welcome back", subtitle: "Sign in to your account" }),
     signUp: () => ({ title: "Get started", subtitle: "Create a new account" }),
+  },
+  // The four below are Grit's own looks, brought over with its colours, type and layouts.
+  aurola: {
+    label: "Aurola",
+    description: "Grit's house look: one violet accent, the form beside a dark panel.",
+    auth: "split",
+    social: "after",
+    socialStyle: "full",
+    signIn: (name: string) => ({ title: "Welcome back", subtitle: `Sign in to ${name}` }),
+    signUp: (name: string) => ({ title: `Create your ${name} account` }),
+  },
+  atlas: {
+    label: "Atlas",
+    description: "Slate and blue, the form beside an indigo panel.",
+    auth: "split",
+    social: "after",
+    socialStyle: "full",
+    signIn: (name: string) => ({ title: `Sign in to ${name}` }),
+    signUp: (name: string) => ({ title: `Create your ${name} account` }),
+  },
+  aurora: {
+    label: "Aurora",
+    description: "Quiet and monochrome, a card on a soft grey wash, pill buttons.",
+    auth: "card",
+    social: "after",
+    socialStyle: "full",
+    signIn: (name: string) => ({ title: `Sign in to ${name}` }),
+    signUp: () => ({ title: "Create your account" }),
+  },
+  pulse: {
+    label: "Pulse",
+    description: "Deep blue with one orange accent, the form beside a bold panel.",
+    auth: "hero",
+    social: "after",
+    socialStyle: "full",
+    signIn: () => ({ title: "Log in", subtitle: "Pick up where you left off" }),
+    signUp: () => ({ title: "Sign up", subtitle: "It takes a minute" }),
+  },
+  // From the Larex point of sale: black and white, a barcode and a receipt's tear-line.
+  checker: {
+    label: "Checker",
+    description: "Black and white like a till receipt, a barcode across a dark panel.",
+    auth: "receipt",
+    social: "after",
+    socialStyle: "full",
+    signIn: (name: string) => ({ title: `Log in to ${name}`, subtitle: "Enter your email to sign in" }),
+    signUp: () => ({ title: "Create an account", subtitle: "Enter your details to get started" }),
   },
 } as const;
 

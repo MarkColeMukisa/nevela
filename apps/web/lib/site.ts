@@ -13,7 +13,8 @@ export const site = {
   description: "Nevela keeps your team, your customers and your data in one place, and it's live on the edge in every region.",
   /**
    * The look of the whole app: sign-in screens, dashboard, admin and home page.
-   * One of: default, coral, amber, sky, mono, emerald. FLARE_THEME (shell or .env)
+   * One of: mono, default, coral, amber, sky, emerald, aurola, atlas, aurora, pulse,
+   * checker (lib/theme.ts says what each looks like). FLARE_THEME (shell or .env)
    * overrides it when the app is built or run with `flare dev`.
    */
   theme: "mono" as ThemeName,

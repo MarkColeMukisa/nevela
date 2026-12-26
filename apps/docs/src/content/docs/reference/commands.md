@@ -1,6 +1,6 @@
 ---
 title: "Commands"
-description: "Every nevela command and option: new, update, resource, field, resource:remove, adopt, blog, generate, seed, user, upgrade, trash, disposable, publish, deploy:check, digest, dev, status and --version, the artisan commands it passes on, and what the scheduler runs."
+description: "Every nevela command and option: new, update, resource, field, resource:remove, adopt, blog, generate, seed, user, upgrade, trash, backup, disposable, publish, deploy:check, digest, dev, status and --version, the artisan commands it passes on, and what the scheduler runs."
 ---
 
 Install the `nevela` command once, and everything is this short, in every shell:
@@ -34,6 +34,7 @@ nevela user
 nevela upgrade             # bring the app to the latest Nevela
 nevela migrate
 nevela trash               # remove deleted records whose 30 days are up
+nevela backup              # back up the database now; backup:restore puts one back
 nevela disposable          # fetch the current list of throwaway email domains
 nevela publish             # write config/nevela.php, to change a setting
 nevela deploy:check        # on the server: scheduler, queue worker, mail, the dashboard
@@ -55,6 +56,7 @@ Leave the name off and it asks for one. The [quickstart](/start/quickstart/) wal
 | Option | Meaning |
 |---|---|
 | `--tier <web\|both\|mobile\|admin>` | Which apps it has. `web`: the triple tier, a public site with a customer area (`apps/web`), the staff's admin (`apps/admin`) and the API. `both`: those and [a phone app](/guides/mobile-app/) (Expo). `mobile`: the API and a phone app, with no web apps. `admin`: the API and the admin alone, for an internal tool. Asked when left off; `web` with `--yes`. |
+| `--theme <name>` | The look of the web apps and the phone app: `mono`, `default`, `coral`, `amber`, `sky`, `emerald`, Grit's `aurola`, `atlas`, `aurora` and `pulse`, or `checker` (black and white, like a till receipt). Asked when left off; `mono` with `--yes`. Change it later in `apps/web/lib/site.ts` and `packages/shared/themes.ts`. |
 | `--mail <resend\|brevo\|smtp>` | How it [sends email](/guides/deploying/#mail) on a server. Asked when left off; `resend` with `--yes`. On your computer, emails go to the log until you set `MAIL_MAILER` and its settings in `apps/api/.env`. |
 | `--pm <bun\|npm\|pnpm\|yarn>` | Package manager for the web apps and the phone app. Default: Bun when you have it, and npm otherwise; run through `pnpm create`, `yarn create` or `bun create`, that one. |
 | `--no-install` | Don't install the web apps' or the phone app's dependencies. |
@@ -442,6 +444,16 @@ You rarely need to type it. The app's scheduler runs it each night, and opening 
 
 The same run removes files uploaded through a public form and never sent, and people who joined a list and didn't [confirm their address](/guides/protecting-forms/#proving-an-address) within 48 hours.
 
+## nevela backup
+
+```sh
+nevela backup                    # a backup of the database, now
+nevela backup --list             # the ones there are
+nevela backup:restore <name>     # put one back; --latest for the latest, --force not to be asked
+```
+
+Makes a gzipped copy of the whole database on the backups disk, and keeps the latest 14. The scheduler makes one each night at 03:30. `backup:restore` replaces every table with the backup's, after making a backup of the database as it is now. Administrators can do the same from the admin's Backups page. See [Backups](/guides/backups/).
+
 ## nevela disposable
 
 ```sh
@@ -548,6 +560,7 @@ A new app's scheduler runs these by itself, once Laravel's one cron line is on t
 |---|---|
 | Every 5 minutes | A sign of life, so `nevela deploy:check` can tell the scheduler is running. |
 | Every hour | [`nevela digest`](#nevela-digest). |
+| 03:30 | [`nevela backup`](#nevela-backup): a backup of the database. `NEVELA_BACKUP_AT` moves it, `NEVELA_BACKUP_SCHEDULE=false` stops it. |
 | 03:40 | [`nevela trash`](#nevela-trash). |
 | 03:50 | `nevela artisan nevela:prune-sessions`: removes sign-ins that have ended and access tokens that have expired, and the phones registered with them for push notifications. |
 | 03:55 | Removes notifications and activity older than they are kept. See [Notifications](/guides/notifications/). |

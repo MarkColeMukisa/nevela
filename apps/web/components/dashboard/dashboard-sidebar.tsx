@@ -10,6 +10,7 @@ import {
   ChevronRightIcon,
   ChevronsUpDownIcon,
   CodeIcon,
+  DatabaseBackupIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
   MonitorSmartphoneIcon,
@@ -185,6 +186,8 @@ export function DashboardSidebar({
       ...(access.blocked ? [{ href: "/dashboard/access/blocked", label: "Blocked addresses", icon: ShieldBanIcon }] : []),
     ]),
     ...(trash ? [{ href: "/dashboard/trash", label: "Trash", icon: Trash2Icon }] : []),
+    // Copies of the whole database: administrators only.
+    ...(isAdmin ? [{ href: "/dashboard/backups", label: "Backups", icon: DatabaseBackupIcon }] : []),
     // For whoever runs the app: the API its resources make, to build on.
     ...(isAdmin ? [{ href: "/dashboard/api", label: "API", icon: CodeIcon }] : []),
   ];

@@ -171,6 +171,105 @@
   --font-theme: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
+/*
+ * Grit's own four. --hero, --hero-foreground and --hero-muted paint the panel beside the
+ * form on the split, hero and receipt sign-in screens; aurora's is the wash behind its card.
+ * Brand and link values are Grit's, including the ones it darkened to pass contrast.
+ */
+[data-theme="aurola"] {
+  --brand: #5b47e0;
+  --brand-foreground: #ffffff;
+  --link: #4a37c9;
+  --radius: 0.625rem;
+  --button-radius: 0.625rem;
+  --heading-weight: 600;
+  --heading-tracking: -0.03em;
+  --font-theme: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --hero: #08090b;
+  --hero-foreground: #edeef0;
+  --hero-muted: #bfc0c2;
+  --hero-accent: #a99bff;
+}
+
+[data-theme="atlas"] {
+  --brand: #2563eb;
+  --brand-foreground: #ffffff;
+  --link: #1d4ed8;
+  --radius: 0.625rem;
+  --button-radius: 0.625rem;
+  --heading-weight: 700;
+  --heading-tracking: -0.02em;
+  --font-theme: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --hero: #4f46e5;
+  --hero-foreground: #ffffff;
+  --hero-muted: #dcdafa;
+  --hero-accent: #ffffff;
+}
+
+[data-theme="aurora"] {
+  --brand: #1d1d1f;
+  --brand-foreground: #ffffff;
+  --link: #0071e3;
+  --radius: 0.75rem;
+  --button-radius: 980px;
+  --heading-weight: 600;
+  --heading-tracking: -0.015em;
+  --font-theme: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --hero: #f5f5f7;
+  --hero-foreground: #1d1d1f;
+  --hero-muted: #48484a;
+  --hero-accent: #1d1d1f;
+}
+
+[data-theme="pulse"] {
+  --brand: #0051c3;
+  --brand-foreground: #ffffff;
+  --link: #0051c3;
+  --radius: 0.5rem;
+  --button-radius: 0.5rem;
+  --heading-weight: 700;
+  --heading-tracking: -0.02em;
+  --font-theme: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+  --hero: #003682;
+  --hero-foreground: #ffffff;
+  --hero-muted: #ccd7e6;
+  --hero-accent: #f6821f;
+}
+
+/* Checker, from the Larex point of sale: near-black on white, like a till receipt. */
+[data-theme="checker"] {
+  --brand: var(--foreground);
+  --brand-foreground: var(--background);
+  --link: var(--foreground);
+  --radius: 0.625rem;
+  --button-radius: 0.5rem;
+  --heading-weight: 800;
+  --heading-tracking: -0.025em;
+  --font-theme: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --hero: #0a0a0a;
+  --hero-foreground: #ffffff;
+  --hero-muted: rgb(255 255 255 / 0.7);
+  --hero-accent: #ffffff;
+}
+
+/* Aurora's near-black buttons would vanish on a dark page: they turn light instead. */
+[data-theme="aurora"].dark {
+  --brand: #f5f5f7;
+  --brand-foreground: #1d1d1f;
+  --hero: #111111;
+  --hero-foreground: #f5f5f7;
+  --hero-muted: #a1a1a6;
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="aurora"]:not(.light) {
+    --brand: #f5f5f7;
+    --brand-foreground: #1d1d1f;
+    --hero: #111111;
+    --hero-foreground: #f5f5f7;
+    --hero-muted: #a1a1a6;
+  }
+}
+
 /* Links stay readable on dark grounds. */
 .dark {
   --link: color-mix(in oklab, var(--brand) 65%, white);
@@ -181,6 +280,7 @@
   }
 }
 [data-theme="mono"].dark,
+[data-theme="checker"].dark,
 [data-theme="amber"].dark {
   --link: var(--foreground);
 }
@@ -196,6 +296,10 @@
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-link: var(--link);
+  --color-hero: var(--hero, var(--foreground));
+  --color-hero-foreground: var(--hero-foreground, var(--background));
+  --color-hero-muted: var(--hero-muted, var(--foreground-muted));
+  --color-hero-accent: var(--hero-accent, var(--brand));
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);

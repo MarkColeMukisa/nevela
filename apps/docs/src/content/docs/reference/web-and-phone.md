@@ -51,6 +51,7 @@ In an app with both, what the dashboard does has a counterpart on the phone, and
 - **Changing an order's lines.** Comes with the shop apps on the [roadmap](https://github.com/MarkColeMukisa/nevela/issues/144).
 - **The "Add several" grid.** Typing many records in rows at once wants a keyboard and a wide screen.
 - **The assistant's Test button.** Setting up a model is done at a desk.
+- **Backups.** Backing up and restoring the whole database is server administration, done at the dashboard or with `php nevela backup` on the server. The phone has nowhere to save a database to, and a restore is not something to do from a phone.
 - **The API page, and the public site's forms.** For developers at a desk, and for a website, which the phone has no part in.
 
 ## Only on the phone, and why

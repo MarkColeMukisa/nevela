@@ -8,6 +8,15 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+### Added
+
+- **Five more looks, and `nevela new` asks which.** Grit's own four, `aurola`, `atlas`, `aurora` and `pulse`, with their colours, type and sign-in layouts, and `checker`, from the Larex point of sale: black and white like a till receipt, with a barcode across a dark panel. `nevela new` asks for the look after which apps (or `--theme <name>`), and sets it for the web apps (`apps/web/lib/site.ts`) and the phone app (`packages/shared/themes.ts`), which now has a palette for every look. `mono` stays the default. See [The web app](apps/docs/src/content/docs/guides/web-app.md).
+- **Database backups.** A gzipped copy of the whole database each night at 03:30 (SQLite, Postgres, MySQL and MariaDB), the latest 14 kept on a Laravel disk (`NEVELA_BACKUP_DISK`; point it at S3 or R2 in production). Administrators get a **Backups** page in the admin: back up now, download (after confirming it's them, by a link that works once) and restore (typing the backup's name and confirming; a backup of now is made first, so a restore can be undone). The other administrators are told in the bell, and so is a failed nightly backup. On the server: `php nevela backup`, `php nevela backup --list` and `php nevela backup:restore <name>`. Postgres and MySQL need their client tools on the server; `deploy:check` says when one is missing. See [Backups](apps/docs/src/content/docs/guides/backups.md).
+
+### Changed
+
+- The web app adds `@fontsource-variable/onest` and `@fontsource-variable/instrument-sans`, the typefaces of `pulse` and `checker`.
+
 ## [0.57.0] - 2026-12-20
 
 *Excel and PDF for the assistant, and instructions*
