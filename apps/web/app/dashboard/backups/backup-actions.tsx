@@ -27,7 +27,6 @@ export function BackUpNowButton({ disabled }: { disabled?: boolean }) {
 
   return (
     <Button
-      size="sm"
       disabled={disabled || pending}
       onClick={() =>
         startTransition(async () => {
@@ -84,17 +83,15 @@ export function BackupRowActions({ name, mayRestore }: { name: string; mayRestor
 
   return (
     <div className="flex items-center justify-end gap-1">
-      <Button variant="outline" size="sm" disabled={pending} onClick={download}>
-        {pending && asking === null ? <Spinner data-icon="inline-start" /> : <DownloadIcon data-icon="inline-start" />}
-        Download
+      <Button variant="ghost" size="icon-sm" disabled={pending} onClick={download} aria-label={`Download ${name}`} title="Download">
+        {pending && asking === null ? <Spinner /> : <DownloadIcon />}
       </Button>
       {mayRestore && (
-        <Button variant="outline" size="sm" disabled={pending} onClick={() => setAsking("restore")}>
-          <RotateCcwIcon data-icon="inline-start" />
-          Restore
+        <Button variant="ghost" size="icon-sm" disabled={pending} onClick={() => setAsking("restore")} aria-label={`Restore ${name}`} title="Restore">
+          <RotateCcwIcon />
         </Button>
       )}
-      <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={pending} onClick={() => setAsking("delete")} aria-label={`Remove ${name}`}>
+      <Button variant="ghost" size="icon-sm" className="text-destructive hover:text-destructive" disabled={pending} onClick={() => setAsking("delete")} aria-label={`Remove ${name}`} title="Remove">
         <Trash2Icon />
       </Button>
 

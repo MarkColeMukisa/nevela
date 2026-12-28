@@ -359,14 +359,29 @@ Copies of the whole database, for administrators only; anyone else gets 403. `{n
 
 | Request | What it does | Success |
 |---|---|---|
-| `GET /_nevela/backups` | The backups, the latest first, and how they are kept | `200 { data, disk, keep, schedule, driver, problem, mayRestore }` |
+| `GET /_nevela/backups` | The backups, the latest first, and how they are kept | `200 { data, disk, keep, schedule, driver, problem, mayRestore, automatic }` |
 | `POST /_nevela/backups` | Back up now | `201 { data }` |
+| `PUT /_nevela/backups/schedule` | Set [the schedule](/guides/backups/#the-schedule). Asks the caller to confirm it's them. | `200 { automatic }` |
 | `POST /_nevela/backups/{name}/download` | A download link that works once, for five minutes. Asks the caller to [confirm it's them](#confirming-its-you). | `200 { path }` |
 | `GET /_nevela/backups/{name}/file?ticket=…` | The file, gzipped, for the person the link was made for | `200` |
 | `POST /_nevela/backups/{name}/restore?confirm={name}` | Put it back, after backing up now. Asks the caller to confirm it's them. | `200 { restored, safety }` |
 | `DELETE /_nevela/backups/{name}?confirm={name}` | Remove it. Asks the caller to confirm it's them. | `200 { removed }` |
 
 `safety` is the name of the backup made just before the restore: restoring it undoes the restore.
+
+`automatic` is the schedule, when it next runs, and how the last scheduled backup went:
+
+```json
+{
+  "enabled": true, "frequency": "weekly", "time": "02:00", "weekday": 0, "day": 1, "keep": 14,
+  "timezone": "UTC", "now": "2026-12-30T15:00:00+00:00", "nextRun": "2027-01-03T02:00:00+00:00", "due": false,
+  "schedulerRanAt": "2026-12-30T14:55:00+00:00",
+  "last": { "at": "2026-12-27T02:00:41+00:00", "ok": true, "name": "2026-12-27-020041-scheduled.sql.gz", "error": null },
+  "saved": true, "updatedAt": "2026-12-30T14:58:00.000000Z", "updatedBy": "Ada", "mayChange": true, "maxKeep": 365
+}
+```
+
+`PUT /_nevela/backups/schedule` takes the first six: `enabled`; `frequency`, one of `daily`, `weekly`, `monthly`, `yearly`; `time`, `HH:MM` in `timezone`; `weekday`, 0 (Sunday) to 6, for weekly; `day`, 1 to 28, for monthly; and `keep`, 1 to 365. A value out of range answers 422 before the caller is asked to confirm. `schedule` is still there for older dashboards: the time of day, or `null` when the schedule is off.
 
 | Refusal | Status |
 |---|---|

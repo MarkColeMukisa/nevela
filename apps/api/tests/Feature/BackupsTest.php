@@ -5,13 +5,15 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Routing\Middleware\ThrottleRequests;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Nevela\Laravel\Access\Access;
 use Nevela\Laravel\Auth\Confirmation;
 use Nevela\Laravel\Backup\Backups;
+use Nevela\Laravel\Backup\Schedule;
 use Tests\TestCase;
 
 /**
@@ -159,7 +161,12 @@ class BackupsTest extends TestCase
 
         $this->person('USER', 'bo@example.com', 'Bo');
         $this->artisan('nevela:backup:restore', ['name' => 'nothing.sql.gz', '--force' => true])->assertFailed();
+        // A schedule set after the backup was made: a restore doesn't take it back.
+        $plan = ['enabled' => true, 'frequency' => 'weekly', 'time' => '01:45', 'weekday' => 2, 'day' => 1, 'keep' => 9];
+        Schedule::save($plan);
         $this->assertSame(0, Artisan::call('nevela:backup:restore', ['--latest' => true, '--force' => true]), Artisan::output());
+        Cache::flush();
+        $this->assertSame($plan, Schedule::current());
         $this->assertNull(User::query()->where('email', 'bo@example.com')->first());
         $this->assertNotNull(User::query()->where('email', 'ada@example.com')->first());
     }

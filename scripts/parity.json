@@ -108,6 +108,7 @@
     "GET _nevela/shop-figures": "both",
     "GET _nevela/backups": {"web": "Backing up and restoring the whole database is server administration, for an administrator at the dashboard or on the server (php nevela backup). The phone has no file to save a database to, and a restore is no thing to do from a pocket."},
     "POST _nevela/backups": {"web": "Making a backup now: the dashboard's Backups page, beside the list it adds to."},
+    "PUT _nevela/backups/schedule": {"web": "When the automatic backup is made and how many are kept: the dashboard's Backups page, after confirming it's you."},
     "POST _nevela/backups/{name}/download": {"web": "A ticket to download a backup, which is saved as a file: the dashboard's Backups page."},
     "GET _nevela/backups/{name}/file": {"linked": "The backup itself, at the address the download ticket hands back."},
     "POST _nevela/backups/{name}/restore": {"web": "Putting a backup back: the dashboard's Backups page, or php nevela backup:restore on the server."},
