@@ -3,7 +3,7 @@ title: Backups
 description: "A copy of the whole database on a schedule you set, and on demand: kept on a Laravel disk, listed, downloaded and put back from the admin's Backups page or with php nevela backup."
 ---
 
-Every Nevela app backs up its database on a schedule: each day at 03:30 until an administrator changes it on the Backups page. Each backup is one gzipped file with a copy of every table, named for when it was made and why: `2026-12-26-033000-scheduled.sql.gz`. The latest 14 are kept.
+Every Nevela app backs up its database on a schedule: each day at 03:30 until an administrator changes it on the Backups page. Each backup is one gzipped file with a copy of every table, named for when it was made and why: `2026-12-26-033000-scheduled.sql.gz`. The latest 14 are kept, unless you change how many.
 
 ## On the dashboard
 
@@ -23,7 +23,7 @@ The **Schedule** card on the Backups page sets when backups are made on their ow
 - **On or off.** Off, backups are made only when someone asks.
 - **How often.** Daily; weekly, on the day you pick; monthly, on a day from the 1st to the 28th, which every month has; or yearly, on 1 January.
 - **Time of day**, in the server's timezone (`APP_TIMEZONE`). The page names the timezone and says what that time is where you are.
-- **Keep the latest**, from 1 to 365. When a new backup is made, the oldest beyond that number are removed. Lowering it removes the extra ones at the next backup, and the page says how many.
+- **Keep the latest**, from 1 to 365. (`NEVELA_BACKUP_KEEP` may be more, and is kept to until a schedule is saved here.) When a new backup is made, the oldest beyond that number are removed. Lowering it removes the extra ones at the next backup, and the page says how many.
 
 Under it, **Next run** says when the next one is made, and the page says how the last scheduled one went. Saving asks you to confirm it's you, and the other administrators are told what it was and what it is now. Turning backups off, or keeping fewer, is told as a warning: it is also what someone covering their tracks would do.
 
@@ -37,8 +37,9 @@ Until someone saves a schedule there, it is what the server's settings say (`NEV
 - A failed one isn't tried again every minute. The next try is at the next scheduled time, or **Back up now**.
 - A changed schedule starts at its next time. Saving one at 15:00 that says 03:30 doesn't make a backup until tomorrow's 03:30. Changing only how many are kept leaves a waiting run where it was.
 - If another backup or a restore is running at that minute, the scheduled one waits for the next minute.
+- A scheduled backup that fails in any way, not only a known one such as a missing `pg_dump`, is written down and told to the administrators.
 
-**Without the scheduler, nothing is backed up on its own.** On a server, it is one cron line, `* * * * * php artisan schedule:run` ([Laravel Cloud](/guides/laravel-cloud/) and Forge can run it for you). If the scheduler hasn't run in the last 15 minutes, the Backups page warns you, and so does `php nevela deploy:check`.
+**Without the scheduler, nothing is backed up on its own.** On a server, it is one cron line, `* * * * * cd /path/to/api && php artisan schedule:run >> /dev/null 2>&1`, with the path to your app's `apps/api` ([Laravel Cloud](/guides/laravel-cloud/) and Forge can run it for you). If the scheduler hasn't run in the last 15 minutes, the Backups page warns you, and so does `php nevela deploy:check`.
 
 The phone app has no Backups screen. Backing up and restoring a whole database is server administration, done at the dashboard or on the server. See [Web and phone](/reference/web-and-phone/).
 
@@ -65,7 +66,7 @@ The Postgres and MySQL tools must be installed on the server. On Debian or Ubunt
 
 The database password reaches these tools through their environment variables (`PGPASSWORD`, `MYSQL_PWD`), never on a command line that other users of the server could read.
 
-Putting a backup back keeps the schedule as it is now, and its last run: an old backup doesn't bring back the schedule it had.
+Putting a backup back keeps the schedule as it is now, and its last run: an old backup doesn't bring back the schedule it had. The backup being put back is never removed to make room for the copy made first, even when it is the oldest: for a while one more is kept than the limit.
 
 Putting a backup back also drops the tables it doesn't have, such as one made by a later migration. Afterwards, `php nevela migrate` brings the database forward again.
 

@@ -69,8 +69,20 @@ export function followingRun(plan: Plan, timezone: string, now: Date): Date {
   if (plan.frequency === "yearly") at.setUTCMonth(0, 1);
   const previous = at > wall ? addPeriod(at, plan.frequency, -1) : at;
   const next = addPeriod(previous, plan.frequency, 1);
-  // Back from the server's wall clock to an instant: by its offset from UTC now.
-  return new Date(next.getTime() - (wall.getTime() - Math.floor(now.getTime() / 1000) * 1000));
+  return instantOf(next, timezone);
+}
+
+/**
+ * The instant a wall-clock time in `timezone` names: by the timezone's offset then, not now,
+ * so a run on the far side of a daylight-saving change is still at its time.
+ */
+function instantOf(wall: Date, timezone: string): Date {
+  let guess = wall.getTime();
+  for (let i = 0; i < 2; i++) {
+    const offset = wallClock(new Date(guess), timezone).getTime() - guess;
+    guess = wall.getTime() - offset;
+  }
+  return new Date(guess);
 }
 
 /** "Sunday, January 3 at 02:00", in the server's timezone. */

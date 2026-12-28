@@ -20,6 +20,11 @@ The first line under a version, in italics, is the release in a few words. The d
 
 - The scheduler asks every minute whether a backup is due, instead of making one at a fixed time. A run missed while the server was down is made as soon as it is back (one, however many were missed); a failed one waits for the next scheduled time; one that finds another backup or a restore running waits a minute. Each scheduled try is written down, success or failure.
 - Putting a backup back keeps the schedule as it is now: an old backup doesn't bring back the schedule it had.
+
+### Fixed
+
+- Putting back the oldest backup, when as many were kept as allowed, removed it to make room for the copy of now made first, and then failed. The one being put back is never removed now.
+- A scheduled backup that failed with an unexpected error (a full disk, say) wasn't told to the administrators.
 - The Backups page puts the schedule and the snapshots side by side, with how many are kept and their total size.
 - A failed scheduled backup's notice says "The scheduled backup failed" rather than "Last night's".
 - `deploy:check` describes the schedule in words and says when the last scheduled backup failed.

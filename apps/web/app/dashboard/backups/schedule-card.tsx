@@ -48,7 +48,10 @@ export function ScheduleCard({ automatic, held }: { automatic: Automatic; held: 
   const [now, setNow] = useState(() => new Date(automatic.now));
   // The viewer's own timezone is known only in the browser.
   const [inBrowser, setInBrowser] = useState(false);
-  useEffect(() => setPlan(saved), [saved]);
+  // A refresh for something else (Back up now) leaves edits alone: only a new saved plan replaces them.
+  const savedKey = JSON.stringify(saved);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setPlan(saved), [savedKey]);
   useEffect(() => {
     setInBrowser(true);
     setNow(new Date());
@@ -57,19 +60,24 @@ export function ScheduleCard({ automatic, held }: { automatic: Automatic; held: 
   }, []);
 
   const dirty = !same(plan, saved);
+  // Only how many are kept changed: a run that is waiting stays where it was.
+  const timingChanged = !same({ ...plan, keep: saved.keep }, saved);
   const locked = !automatic.mayChange || pending;
   const change = (values: Partial<Plan>) => setPlan((current) => ({ ...current, ...values }));
   const keepValid = Number.isInteger(plan.keep) && plan.keep >= 1 && plan.keep <= automatic.maxKeep;
 
   // Unchanged: when the server says. Changed: the plan's next time, as it will be once saved.
-  const next = !plan.enabled ? null : dirty ? followingRun(plan, automatic.timezone, now) : automatic.nextRun ? new Date(automatic.nextRun) : null;
-  const waiting = !dirty && plan.enabled && automatic.due;
+  const next = !plan.enabled ? null : timingChanged ? followingRun(plan, automatic.timezone, now) : automatic.nextRun ? new Date(automatic.nextRun) : null;
+  const waiting = !timingChanged && plan.enabled && automatic.due;
   // The plan's time of day where the viewer is, which the browser alone knows.
   const planned = followingRun(plan, automatic.timezone, now);
   const yours = inBrowser ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(planned) : null;
   const theirs = inBrowser ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", timeZone: automatic.timezone }).format(planned) : null;
   // The scheduler writes down that it ran every five minutes: quiet for longer, it isn't running.
-  const schedulerQuiet = plan.enabled && (automatic.schedulerRanAt === null || now.getTime() - new Date(automatic.schedulerRanAt).getTime() > 15 * 60_000);
+  // Measured when the page was loaded, by the server's clock: an open page doesn't go stale into a false alarm.
+  const schedulerQuiet = plan.enabled && (automatic.schedulerRanAt === null || new Date(automatic.now).getTime() - new Date(automatic.schedulerRanAt).getTime() > 15 * 60_000);
+  // The next backup is added first, then the oldest beyond `keep` go.
+  const removed = held + 1 - plan.keep;
 
   const save = () =>
     startTransition(async () => {
@@ -195,10 +203,10 @@ export function ScheduleCard({ automatic, held }: { automatic: Automatic; held: 
             />
             <span className="text-sm text-muted-foreground">backups. The oldest is removed when a new one is made.</span>
           </div>
-          {keepValid && plan.keep < held && (
+          {keepValid && plan.keep < saved.keep && removed > 0 && (
             <p className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
               <AlertTriangleIcon className="size-4 shrink-0" aria-hidden="true" />
-              {held - plan.keep === 1 ? "The oldest backup is" : `The oldest ${held - plan.keep} backups are`} removed at the next backup.
+              {removed === 1 ? "The oldest backup is" : `The oldest ${removed} backups are`} removed at the next backup.
             </p>
           )}
           {!keepValid && <p className="text-sm text-destructive">From 1 to {automatic.maxKeep}.</p>}
@@ -236,7 +244,7 @@ export function ScheduleCard({ automatic, held }: { automatic: Automatic; held: 
                 )}
               </span>
               <span>
-                Nothing is backed up on its own until it is. On a server, add the cron line <code className="font-mono text-xs whitespace-nowrap">* * * * * php artisan schedule:run</code> (Laravel Cloud and Forge
+                Nothing is backed up on its own until it is. On a server, add the cron line <code className="font-mono text-xs whitespace-nowrap">* * * * * cd /path/to/your-app/apps/api &amp;&amp; php artisan schedule:run</code> (Laravel Cloud and Forge
                 can do it for you). On your computer, <code className="font-mono text-xs whitespace-nowrap">php artisan schedule:work</code>.
               </span>
             </div>

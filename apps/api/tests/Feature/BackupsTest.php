@@ -170,4 +170,24 @@ class BackupsTest extends TestCase
         $this->assertNull(User::query()->where('email', 'bo@example.com')->first());
         $this->assertNotNull(User::query()->where('email', 'ada@example.com')->first());
     }
+
+    public function test_putting_back_the_oldest_backup_keeps_it(): void
+    {
+        config(['nevela.backups.keep' => 2]);
+        $this->person();
+
+        $this->artisan('nevela:backup')->assertSuccessful();
+        $this->person('USER', 'bo@example.com', 'Bo');
+        $this->artisan('nevela:backup')->assertSuccessful();
+        $oldest = Backups::all()[1]['name'];
+
+        // The copy of now made first must not push out the one being put back.
+        $this->assertSame(0, Artisan::call('nevela:backup:restore', ['name' => $oldest, '--force' => true]), Artisan::output());
+        $names = array_column(Backups::all(), 'name');
+        $this->assertContains($oldest, $names);
+        // One over the limit until the next backup: nothing else is removed in its place.
+        $this->assertCount(3, $names);
+        $this->assertStringContainsString('-before-restore.', $names[0]);
+        $this->assertNull(User::query()->where('email', 'bo@example.com')->first());
+    }
 }
