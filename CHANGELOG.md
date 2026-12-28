@@ -8,6 +8,14 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.59.1] - 2026-12-28
+
+*Built and tested on Laravel 13.49*
+
+### Changed
+
+- Nevela is built and tested on Laravel 13.49 (from 13.44), with Symfony 8.2. New apps already get the newest Laravel 13 when they are made; to bring an existing app up, run `composer update laravel/framework -W` in `apps/api`.
+
 ## [0.59.0] - 2026-12-28
 
 *Backups on a schedule you set*
@@ -1346,7 +1354,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.59.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.59.1...HEAD
+[0.59.1]: https://github.com/MarkColeMukisa/nevela/compare/v0.59.0...v0.59.1
 [0.59.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.58.0...v0.59.0
 [0.58.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.57.0...v0.58.0
 [0.57.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.56.0...v0.57.0

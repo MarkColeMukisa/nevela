@@ -13,7 +13,7 @@ export const RELEASE_URL = "/reference/changelog/";
  * the version beside it can never disagree with the version in package.json. Both the
  * hero pill and the site banner read it.
  */
-export const RELEASE_HEADLINE = "Backups on a schedule you set";
+export const RELEASE_HEADLINE = "Built and tested on Laravel 13.49";
 
 /** The banner across the top of every page. Points at what the release added. */
 export const RELEASE_BANNER = {
