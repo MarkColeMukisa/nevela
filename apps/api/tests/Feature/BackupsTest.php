@@ -190,4 +190,19 @@ class BackupsTest extends TestCase
         $this->assertStringContainsString('-before-restore.', $names[0]);
         $this->assertNull(User::query()->where('email', 'bo@example.com')->first());
     }
+
+    public function test_a_schedule_kept_in_the_cache_survives_a_restore(): void
+    {
+        $this->person();
+        $this->artisan('nevela:backup')->assertSuccessful();
+
+        // Left in the cache by a restore from before nevela_settings, and no row for it since.
+        $plan = ['enabled' => true, 'frequency' => 'monthly', 'time' => '04:10', 'weekday' => 0, 'day' => 3, 'keep' => 5];
+        Cache::forever('nevela:'.Schedule::KEY, json_encode($plan));
+        $this->assertSame($plan, Schedule::current());
+
+        $this->assertSame(0, Artisan::call('nevela:backup:restore', ['--latest' => true, '--force' => true]), Artisan::output());
+        Cache::flush();
+        $this->assertSame($plan, Schedule::current());
+    }
 }

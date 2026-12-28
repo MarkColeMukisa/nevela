@@ -91,6 +91,35 @@ class BackupScheduleTest extends TestCase
         $this->assertSame('2026-12-31 02:00 +03:00', Schedule::following($daily, $now)->format('Y-m-d H:i P'));
     }
 
+    public function test_a_daylight_saving_change_moves_one_run_and_never_adds_one(): void
+    {
+        config(['app.timezone' => 'America/New_York']);
+        $at = fn (string $utc) => Carbon::parse($utc, 'UTC');
+        $iso = fn (Carbon $time) => $time->toIso8601String();
+        $halfPastTwo = $this->plan('daily', '02:30');
+
+        // 8 March 2026 skips 02:00 to 03:00: that day's runs at 03:30, the days round it at 02:30.
+        $this->assertSame('2026-03-07T02:30:00-05:00', $iso(Schedule::previous($halfPastTwo, $at('2026-03-08 05:00'))));
+        $this->assertSame('2026-03-08T03:30:00-04:00', $iso(Schedule::following($halfPastTwo, $at('2026-03-08 05:00'))));
+        $this->assertSame('2026-03-08T03:30:00-04:00', $iso(Schedule::previous($halfPastTwo, $at('2026-03-08 08:00'))));
+        $this->assertSame('2026-03-09T02:30:00-04:00', $iso(Schedule::following($halfPastTwo, $at('2026-03-08 08:00'))));
+
+        // Ran on the 7th: nothing is due again until that day's 03:30.
+        Carbon::setTestNow($at('2026-03-07 07:31'));
+        Schedule::save($halfPastTwo);
+        Schedule::attempted(true, 'x');
+        Carbon::setTestNow($at('2026-03-08 05:00'));
+        $this->assertFalse(Schedule::due());
+        Carbon::setTestNow($at('2026-03-08 07:31'));
+        $this->assertTrue(Schedule::due());
+
+        // 1 November 2026 has 01:30 twice: it runs the first time, not again an hour later.
+        $halfPastOne = $this->plan('daily', '01:30');
+        $this->assertSame('2026-11-01T01:30:00-04:00', $iso(Schedule::previous($halfPastOne, $at('2026-11-01 06:15'))));
+        $this->assertSame('2026-11-02T01:30:00-05:00', $iso(Schedule::following($halfPastOne, $at('2026-11-01 06:15'))));
+        Carbon::setTestNow();
+    }
+
     public function test_one_is_due_once_its_time_has_passed_and_only_once(): void
     {
         Carbon::setTestNow('2026-12-30 01:00:00');

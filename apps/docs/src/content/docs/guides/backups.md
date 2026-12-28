@@ -38,6 +38,7 @@ Until someone saves a schedule there, it is what the server's settings say (`NEV
 - A changed schedule starts at its next time. Saving one at 15:00 that says 03:30 doesn't make a backup until tomorrow's 03:30. Changing only how many are kept leaves a waiting run where it was.
 - If another backup or a restore is running at that minute, the scheduled one waits for the next minute.
 - A scheduled backup that fails in any way, not only a known one such as a missing `pg_dump`, is written down and told to the administrators.
+- Where the clocks change for daylight saving, a time that is skipped runs as late as the clock went forward (02:30 at 03:30) that day only, and a time that comes twice runs the first time.
 
 **Without the scheduler, nothing is backed up on its own.** On a server, it is one cron line, `* * * * * cd /path/to/api && php artisan schedule:run >> /dev/null 2>&1`, with the path to your app's `apps/api` ([Laravel Cloud](/guides/laravel-cloud/) and Forge can run it for you). If the scheduler hasn't run in the last 15 minutes, the Backups page warns you, and so does `php nevela deploy:check`.
 

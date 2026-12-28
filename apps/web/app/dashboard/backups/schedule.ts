@@ -63,26 +63,28 @@ function addPeriod(date: Date, frequency: Frequency, sign: 1 | -1): Date {
 export function followingRun(plan: Plan, timezone: string, now: Date): Date {
   const wall = wallClock(now, timezone);
   const [hour, minute] = plan.time.split(":").map(Number);
-  const at = new Date(Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate(), hour, minute));
-  if (plan.frequency === "weekly") at.setUTCDate(at.getUTCDate() - ((wall.getUTCDay() - plan.weekday + 7) % 7));
-  if (plan.frequency === "monthly") at.setUTCDate(plan.day);
-  if (plan.frequency === "yearly") at.setUTCMonth(0, 1);
-  const previous = at > wall ? addPeriod(at, plan.frequency, -1) : at;
-  const next = addPeriod(previous, plan.frequency, 1);
-  return instantOf(next, timezone);
+  // Each run is worked out from its own date, compared as instants, as the server does.
+  const day = new Date(Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate(), hour, minute));
+  if (plan.frequency === "weekly") day.setUTCDate(day.getUTCDate() - ((wall.getUTCDay() - plan.weekday + 7) % 7));
+  if (plan.frequency === "monthly") day.setUTCDate(plan.day);
+  if (plan.frequency === "yearly") day.setUTCMonth(0, 1);
+  const previous = instantOf(day, timezone) > now ? addPeriod(day, plan.frequency, -1) : day;
+  return instantOf(addPeriod(previous, plan.frequency, 1), timezone);
 }
 
 /**
- * The instant a wall-clock time in `timezone` names: by the timezone's offset then, not now,
- * so a run on the far side of a daylight-saving change is still at its time.
+ * The instant a wall-clock time in `timezone` names, by the timezone's offset then, not now.
+ * As PHP does it: a time a daylight-saving change skips is read with the offset before the
+ * change (02:30 is 03:30), and a time it repeats is the first of the two.
  */
 function instantOf(wall: Date, timezone: string): Date {
-  let guess = wall.getTime();
-  for (let i = 0; i < 2; i++) {
-    const offset = wallClock(new Date(guess), timezone).getTime() - guess;
-    guess = wall.getTime() - offset;
-  }
-  return new Date(guess);
+  const offsetAt = (instant: number) => wallClock(new Date(instant), timezone).getTime() - instant;
+  const day = 24 * 60 * 60 * 1000;
+  const before = wall.getTime() - offsetAt(wall.getTime() - day);
+  const after = wall.getTime() - offsetAt(wall.getTime() + day);
+  const names = (instant: number) => wallClock(new Date(instant), timezone).getTime() === wall.getTime();
+  const fits = [before, after].filter(names);
+  return new Date(fits.length > 0 ? Math.min(...fits) : before);
 }
 
 /** "Sunday, January 3 at 02:00", in the server's timezone. */
