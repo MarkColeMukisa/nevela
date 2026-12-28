@@ -452,7 +452,7 @@ nevela backup --list             # the ones there are
 nevela backup:restore <name>     # put one back; --latest for the latest, --force not to be asked
 ```
 
-Makes a gzipped copy of the whole database on the backups disk, and keeps the latest 14. The scheduler makes one each night at 03:30. `backup:restore` replaces every table with the backup's, after making a backup of the database as it is now. Administrators can do the same from the admin's Backups page. See [Backups](/guides/backups/).
+Makes a gzipped copy of the whole database on the backups disk, and keeps the latest 14, or as many as the schedule says. The scheduler makes them on [the schedule set on the Backups page](/guides/backups/#the-schedule), each day at 03:30 until then. `backup:restore` replaces every table with the backup's, after making a backup of the database as it is now. Administrators can do the same from the admin's Backups page. See [Backups](/guides/backups/).
 
 ## nevela disposable
 
@@ -558,9 +558,9 @@ A new app's scheduler runs these by itself, once Laravel's one cron line is on t
 
 | When | What |
 |---|---|
+| Each minute | [`nevela backup`](#nevela-backup), when one is due: on [the schedule](/guides/backups/#the-schedule) set on the Backups page, each day at 03:30 until then. A run missed while the server was down is made when it is back. |
 | Every 5 minutes | A sign of life, so `nevela deploy:check` can tell the scheduler is running. |
 | Every hour | [`nevela digest`](#nevela-digest). |
-| 03:30 | [`nevela backup`](#nevela-backup): a backup of the database. `NEVELA_BACKUP_AT` moves it, `NEVELA_BACKUP_SCHEDULE=false` stops it. |
 | 03:40 | [`nevela trash`](#nevela-trash). |
 | 03:50 | `nevela artisan nevela:prune-sessions`: removes sign-ins that have ended and access tokens that have expired, and the phones registered with them for push notifications. |
 | 03:55 | Removes notifications and activity older than they are kept. See [Notifications](/guides/notifications/). |

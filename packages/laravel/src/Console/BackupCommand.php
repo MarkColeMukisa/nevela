@@ -5,11 +5,14 @@ namespace Nevela\Laravel\Console;
 use Illuminate\Console\Command;
 use Nevela\Laravel\Backup\BackupFailed;
 use Nevela\Laravel\Backup\Backups;
+use Nevela\Laravel\Backup\Schedule;
 use Nevela\Laravel\Notices\Announce;
+use Throwable;
 
 /**
  * php nevela backup: a copy of the whole database, now. --list shows the ones there are.
- * The scheduler runs it each night with --scheduled, and tells the administrators when it fails.
+ * The scheduler runs it with --scheduled when the plan on the Backups page says (Backup\Schedule),
+ * writes down how it went, and tells the administrators when it fails.
  */
 final class BackupCommand extends Command
 {
@@ -26,15 +29,32 @@ final class BackupCommand extends Command
         }
 
         $scheduled = (bool) $this->option('scheduled');
+        // Asked again as it starts: the schedule may have been turned off or moved since the scheduler asked.
+        if ($scheduled && ! Schedule::due()) {
+            $this->components->info('No backup is due on the schedule.');
+
+            return self::SUCCESS;
+        }
         try {
             $made = Backups::make($scheduled ? 'scheduled' : 'cli');
-        } catch (BackupFailed $e) {
+        } catch (Throwable $e) {
+            if (! $e instanceof BackupFailed && ! $scheduled) {
+                throw $e;
+            }
             $this->components->error($e->getMessage());
-            if ($scheduled) {
+            // Another backup or a restore was running: the scheduler asks again in a minute.
+            if ($scheduled && ! ($e instanceof BackupFailed && Backups::busy($e))) {
+                if (! $e instanceof BackupFailed) {
+                    report($e);
+                }
+                Schedule::attempted(false, error: $e->getMessage());
                 Announce::backupFailed($e->getMessage());
             }
 
             return self::FAILURE;
+        }
+        if ($scheduled) {
+            Schedule::attempted(true, $made['name']);
         }
 
         $this->components->info("Backed up to {$made['name']} (".self::size($made['size']).') on the '.Backups::diskName().' disk. Keeping the latest '.Backups::keep().'.');

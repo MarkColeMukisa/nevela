@@ -1,18 +1,20 @@
 import { redirect } from "next/navigation";
+import { DatabaseIcon } from "lucide-react";
 import { LocalTime } from "@/components/dashboard/local-time";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { dashboardSession } from "@/lib/dashboard";
 import { loadBackups } from "./actions";
 import { BackUpNowButton, BackupRowActions } from "./backup-actions";
+import { ScheduleCard } from "./schedule-card";
 
 export const metadata = { title: "Backups" };
 
 const REASONS: Record<string, string> = {
-  scheduled: "Nightly",
+  scheduled: "Scheduled",
   manual: "From here",
   cli: "From the server",
   "before-restore": "Before a restore",
@@ -30,7 +32,7 @@ function size(bytes: number): string {
 }
 
 /**
- * Copies of the whole database: made each night, or now; downloaded, put back or removed.
+ * Copies of the whole database: made on the schedule set here, or now; downloaded, put back or removed.
  * For administrators, since a backup is everything. Laravel says which there are and does
  * the work (Backup\Backups); downloading, restoring and removing ask them to confirm it's them.
  */
@@ -57,12 +59,13 @@ export default async function BackupsPage() {
     );
   }
 
-  const where = `on the ${backups.disk} disk, keeping the latest ${backups.keep}`;
+  const automatic = backups.automatic;
+  const total = backups.data.reduce((sum, backup) => sum + backup.size, 0);
   return (
     <>
       <PageHeader
         title="Backups"
-        description={`Copies of the whole database, ${backups.schedule ? `made each night at ${backups.schedule} (the server's time)` : "made when you ask (the nightly one is off)"}, ${where}. On the server: php nevela backup.`}
+        description={`Copies of the whole database, on a schedule you set or when you ask. Kept on the ${backups.disk} disk. On the server: php nevela backup.`}
         crumbs={crumbs}
         actions={<BackUpNowButton disabled={backups.problem !== null} />}
       />
@@ -74,48 +77,65 @@ export default async function BackupsPage() {
         </Alert>
       )}
 
-      {backups.data.length === 0 ? (
-        <Empty className="rounded-xl border border-dashed">
-          <EmptyHeader>
-            <EmptyTitle>No backups yet</EmptyTitle>
-            <EmptyDescription>{backups.schedule ? `The first is made tonight at ${backups.schedule}, if the scheduler is running. Or make one now.` : "Make one now."}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Backup</TableHead>
-                <TableHead>Made</TableHead>
-                <TableHead>Size</TableHead>
-                <TableHead className="w-72">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {backups.data.map((backup) => (
-                <TableRow key={backup.name}>
-                  <TableCell className="font-mono text-xs">
-                    <div className="flex items-center gap-2">
-                      {backup.name}
-                      <Badge variant={backup.reason === "before-restore" ? "secondary" : "outline"}>{REASONS[backup.reason] ?? backup.reason}</Badge>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        {automatic ? (
+          <ScheduleCard automatic={automatic} held={backups.data.length} />
+        ) : (
+          <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
+            {backups.schedule ? `Made each night at ${backups.schedule} (the server's time).` : "Made only when you ask."} Run <code>nevela upgrade</code> to set the schedule here.
+          </p>
+        )}
+
+        <Card>
+          <CardHeader className="border-b">
+            <div className="flex items-start gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <DatabaseIcon className="size-5" aria-hidden="true" />
+              </span>
+              <div className="flex flex-col gap-1">
+                <CardTitle>Snapshots</CardTitle>
+                <CardDescription>
+                  {backups.data.length} of {backups.keep} kept{backups.data.length > 0 ? ` · ${size(total)}` : ""}
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className={backups.data.length === 0 ? "" : "px-0"}>
+            {backups.data.length === 0 ? (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <DatabaseIcon />
+                  </EmptyMedia>
+                  <EmptyTitle>No snapshots yet</EmptyTitle>
+                  <EmptyDescription>
+                    {automatic?.enabled ? "The first scheduled one is made at the next run. Back up now makes one straight away." : "Back up now makes one straight away."}
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <ul className="divide-y">
+                {backups.data.map((backup) => (
+                  <li key={backup.name} className="flex items-center gap-3 px-6 py-3">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium">
+                          <LocalTime value={backup.createdAt} />
+                        </span>
+                        <Badge variant={backup.reason === "before-restore" ? "secondary" : "outline"}>{REASONS[backup.reason] ?? backup.reason}</Badge>
+                      </div>
+                      <span className="truncate font-mono text-xs text-muted-foreground" title={backup.name}>
+                        {backup.name} · {size(backup.size)}
+                      </span>
                     </div>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground tabular-nums">
-                    <LocalTime value={backup.createdAt} />
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground tabular-nums">{size(backup.size)}</TableCell>
-                  <TableCell>
                     <BackupRowActions name={backup.name} mayRestore={backups.mayRestore} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       {!backups.mayRestore && <p className="text-sm text-muted-foreground">This app puts a backup back only on the server: php nevela backup:restore &lt;name&gt;.</p>}
     </>

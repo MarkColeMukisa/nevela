@@ -8,6 +8,27 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+*Backups on a schedule you set*
+
+### Added
+
+- **A backup schedule, set on the Backups page.** Daily, weekly on the day you pick, monthly on a day from the 1st to the 28th, or yearly; at a time of day in the server's timezone (the page says what it is where you are); keeping the latest 1 to 365. It turns off and on, says when the next run is, and how the last scheduled one went. Saving asks you to confirm it's you, and the other administrators are told what changed, as a warning when backups are turned off or fewer are kept. The `NEVELA_BACKUP_*` settings are the schedule until someone saves one. See [Backups](apps/docs/src/content/docs/guides/backups.md#the-schedule).
+- The Backups page warns when the server's scheduler isn't running, since nothing is backed up on its own without it, and gives the cron line.
+- `PUT /_nevela/backups/schedule`, and `automatic` in `GET /_nevela/backups`: the schedule, `nextRun`, `due`, `last` and when the scheduler last ran.
+
+### Changed
+
+- The scheduler asks every minute whether a backup is due, instead of making one at a fixed time. A run missed while the server was down is made as soon as it is back (one, however many were missed); a failed one waits for the next scheduled time; one that finds another backup or a restore running waits a minute. Each scheduled try is written down, success or failure.
+- Putting a backup back keeps the schedule as it is now: an old backup doesn't bring back the schedule it had.
+
+### Fixed
+
+- Putting back the oldest backup, when as many were kept as allowed, removed it to make room for the copy of now made first, and then failed. The one being put back is never removed now.
+- A scheduled backup that failed with an unexpected error (a full disk, say) wasn't told to the administrators.
+- The Backups page puts the schedule and the snapshots side by side, with how many are kept and their total size.
+- A failed scheduled backup's notice says "The scheduled backup failed" rather than "Last night's".
+- `deploy:check` describes the schedule in words and says when the last scheduled backup failed.
+
 ## [0.58.0] - 2026-12-26
 
 *Database backups, and five more looks to choose from*

@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Nevela\Laravel\Support\SchemaFacts;
+use Nevela\Laravel\Support\Settings;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 use Throwable;
@@ -57,22 +59,22 @@ final class Backups
         return trim((string) config('nevela.backups.folder', 'nevela-backups'), '/');
     }
 
-    /** How many copies are kept: the oldest goes once there is one more. */
+    /** How many copies are kept: the oldest goes once there is one more. Set on the Backups page, or nevela.backups.keep. */
     public static function keep(): int
     {
-        return max(1, (int) config('nevela.backups.keep', 14));
+        return Schedule::current()['keep'];
     }
 
-    /** Whether the scheduler makes one each night. */
+    /** Whether the scheduler makes them (Schedule). */
     public static function scheduled(): bool
     {
-        return filter_var(config('nevela.backups.schedule', true), FILTER_VALIDATE_BOOLEAN);
+        return Schedule::current()['enabled'];
     }
 
-    /** When, in the app's timezone. */
+    /** The time of day it makes them, in the app's timezone. */
     public static function at(): string
     {
-        return (string) config('nevela.backups.at', '03:30');
+        return Schedule::current()['time'];
     }
 
     /** Whether an administrator may restore one from the dashboard. Off: only from the server, with backup:restore. */
@@ -198,7 +200,9 @@ final class Backups
             if ($isSqlite !== ($driver === 'sqlite')) {
                 throw new BackupFailed($isSqlite ? "{$name} is a copy of a SQLite database, and this one is {$driver}." : "{$name} is a copy of a {$driver} database's SQL, and this one is SQLite.");
             }
-            $safety = self::makeUnlocked('before-restore')['name'];
+            // The one being put back is kept even if it is the oldest: the safety copy mustn't push it out.
+            $safety = self::makeUnlocked('before-restore', $name)['name'];
+            $schedule = self::scheduleRows();
 
             $raw = self::temp();
             try {
@@ -214,6 +218,7 @@ final class Backups
                         'pgsql' => self::loadPostgres($raw),
                         default => self::loadMysql($raw),
                     };
+                    self::keepSchedule($schedule);
                 } finally {
                     if ($down) {
                         Artisan::call('up');
@@ -237,11 +242,11 @@ final class Backups
     }
 
     /** Keep the newest `keep()`, and never `$just`, the one that was just made. Returns how many went. */
-    public static function prune(?string $just = null): int
+    public static function prune(?string $just = null, ?string $also = null): int
     {
         $removed = 0;
         foreach (array_slice(self::all(), self::keep()) as $old) {
-            if ($old['name'] !== $just) {
+            if ($old['name'] !== $just && $old['name'] !== $also) {
                 self::disk()->delete(self::path($old['name']));
                 $removed++;
             }
@@ -251,7 +256,7 @@ final class Backups
     }
 
     /** @return array{name: string, size: int, createdAt: string, reason: string, kind: string} */
-    private static function makeUnlocked(string $reason): array
+    private static function makeUnlocked(string $reason, ?string $keepToo = null): array
     {
         if (! in_array($reason, self::REASONS, true)) {
             throw new BackupFailed("A backup's reason is one of: ".implode(', ', self::REASONS).'.');
@@ -298,17 +303,69 @@ final class Backups
             @unlink($raw);
             @unlink($packed);
         }
-        self::prune($name);
+        self::prune($name, $keepToo);
 
         return self::describe($name);
     }
+
+    /**
+     * The schedule and its last run, as they are before a restore. A restore puts every
+     * table back, nevela_settings too: without this, putting back an old backup would quietly
+     * bring back the schedule it had, which might be off, or keep fewer.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function scheduleRows(): array
+    {
+        $rows = Settings::ready()
+            ? DB::table(Settings::TABLE)->whereIn('key', [Schedule::KEY, Schedule::LAST])->get()->map(fn ($row) => (array) $row)->keyBy('key')->all()
+            : [];
+        // Kept in the cache by an earlier restore, before the table was there: still the schedule.
+        foreach ([Schedule::KEY, Schedule::LAST] as $key) {
+            if (! isset($rows[$key]) && is_string($value = Cache::get('nevela:'.$key))) {
+                $rows[$key] = ['key' => $key, 'value' => $value, 'updated_by' => null, 'updated_at' => now()];
+            }
+        }
+
+        return array_values($rows);
+    }
+
+    /** @param  list<array<string, mixed>>  $rows */
+    private static function keepSchedule(array $rows): void
+    {
+        // The restored database may be from before the table, and "it's there" is remembered.
+        SchemaFacts::forget();
+        $keys = [Schedule::KEY, Schedule::LAST];
+        if (Settings::ready()) {
+            DB::table(Settings::TABLE)->whereIn('key', $keys)->delete();
+            if ($rows !== []) {
+                DB::table(Settings::TABLE)->insert($rows);
+            }
+        } else {
+            // No table to put them in until the next migrate: kept where Schedule reads them meanwhile.
+            foreach ($rows as $row) {
+                Cache::forever('nevela:'.$row['key'], $row['value']);
+            }
+        }
+        foreach ($keys as $key) {
+            Settings::forget($key);
+        }
+    }
+
+    /** Whether a failure was only that another backup or a restore was running. */
+    public static function busy(BackupFailed $e): bool
+    {
+        return $e->getMessage() === self::BUSY;
+    }
+
+    private const BUSY = 'A backup or a restore is already running. Try again when it has finished.';
 
     /** One backup or restore at a time, on every server the app runs on. */
     private static function locked(callable $work): mixed
     {
         $lock = Cache::lock(self::LOCK, 3600);
         if (! $lock->get()) {
-            throw new BackupFailed('A backup or a restore is already running. Try again when it has finished.');
+            throw new BackupFailed(self::BUSY);
         }
         try {
             @set_time_limit(0);
