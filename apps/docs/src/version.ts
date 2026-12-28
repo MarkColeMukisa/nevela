@@ -13,11 +13,11 @@ export const RELEASE_URL = "/reference/changelog/";
  * the version beside it can never disagree with the version in package.json. Both the
  * hero pill and the site banner read it.
  */
-export const RELEASE_HEADLINE = "Database backups, and five more looks to choose from";
+export const RELEASE_HEADLINE = "Backups on a schedule you set";
 
 /** The banner across the top of every page. Points at what the release added. */
 export const RELEASE_BANNER = {
-  text: "New: nightly database backups you can download and restore from the admin, and five more looks that nevela new asks you to choose from.",
-  href: "/guides/backups/",
-  label: "Backups",
+  text: "New: set when backups are made on the Backups page: daily, weekly, monthly or yearly, at the time you pick, keeping as many as you choose, with the next run shown.",
+  href: "/guides/backups/#the-schedule",
+  label: "The schedule",
 };

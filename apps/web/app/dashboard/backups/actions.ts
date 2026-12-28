@@ -57,7 +57,7 @@ export interface BackupList {
   data: Backup[];
   disk: string;
   keep: number;
-  /** When the nightly one is made ("03:30"), or null when it isn't scheduled. */
+  /** The time of day it is made ("03:30"), or null when it isn't scheduled. */
   schedule: string | null;
   driver: string;
   /** Why none can be made on this server, or null. */

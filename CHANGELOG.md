@@ -8,6 +8,8 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-28
+
 *Backups on a schedule you set*
 
 ### Added
@@ -21,13 +23,14 @@ The first line under a version, in italics, is the release in a few words. The d
 - The scheduler asks every minute whether a backup is due, instead of making one at a fixed time. A run missed while the server was down is made as soon as it is back (one, however many were missed); a failed one waits for the next scheduled time; one that finds another backup or a restore running waits a minute. Each scheduled try is written down, success or failure.
 - Putting a backup back keeps the schedule as it is now: an old backup doesn't bring back the schedule it had.
 
+- The Backups page puts the schedule and the snapshots side by side, with how many are kept and their total size.
+- A failed scheduled backup's notice says "The scheduled backup failed" rather than "Last night's".
+- `deploy:check` describes the schedule in words and says when the last scheduled backup failed.
+
 ### Fixed
 
 - Putting back the oldest backup, when as many were kept as allowed, removed it to make room for the copy of now made first, and then failed. The one being put back is never removed now.
 - A scheduled backup that failed with an unexpected error (a full disk, say) wasn't told to the administrators.
-- The Backups page puts the schedule and the snapshots side by side, with how many are kept and their total size.
-- A failed scheduled backup's notice says "The scheduled backup failed" rather than "Last night's".
-- `deploy:check` describes the schedule in words and says when the last scheduled backup failed.
 
 ## [0.58.0] - 2026-12-26
 
@@ -1343,7 +1346,8 @@ _The first release_
 - This changelog and a release script, `pnpm release`.
 - CI: package tests on PHP 8.3 and 8.4, a generate, migrate and seed run in the Laravel app, a type-check and build of the web app, and a new app created with `create-nevela` and built.
 
-[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.58.0...HEAD
+[Unreleased]: https://github.com/MarkColeMukisa/nevela/compare/v0.59.0...HEAD
+[0.59.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.58.0...v0.59.0
 [0.58.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.57.0...v0.58.0
 [0.57.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.56.0...v0.57.0
 [0.56.0]: https://github.com/MarkColeMukisa/nevela/compare/v0.55.0...v0.56.0
