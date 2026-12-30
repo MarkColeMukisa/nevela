@@ -374,7 +374,10 @@ final class Backups
         }
         if (self::hold()) {
             self::prune($name, $keepToo);
-            Files::collect();
+            // Without its list, the copies this backup needs would look unused. The next one clears up.
+            if (Files::accountedFor($name)) {
+                Files::collect();
+            }
         }
 
         return self::describe($name) + ['files' => $files];

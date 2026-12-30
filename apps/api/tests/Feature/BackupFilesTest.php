@@ -253,6 +253,42 @@ class BackupFilesTest extends TestCase
             ->assertFailed();
     }
 
+    public function test_a_read_that_broke_off_is_not_taken_for_the_file(): void
+    {
+        $this->paper();
+        $broken = true;
+        $this->hook('papers', reading: function () use (&$broken) {
+            if (! $broken) {
+                return null;
+            }
+            $broken = false;
+            $half = fopen('php://temp', 'w+b');
+            fwrite($half, 'cv');
+            rewind($half);
+
+            return $half;
+        });
+        $this->assertSame(1, Backups::make()['files']['waiting']);
+        $this->assertSame([], $this->copies());
+        $this->assertSame(0, Backups::make()['files']['waiting']);
+        $this->assertSame('cv private', Storage::disk('backups')->get(self::COPIES.'cv.pdf'));
+    }
+
+    public function test_copies_are_kept_when_the_list_of_a_backup_cannot_be_written(): void
+    {
+        $this->paper();
+        Backups::make();
+        config(['nevela.backups.keep' => 1]);
+        $this->hook('backups', writing: function (string $path) {
+            if (str_contains($path, '/lists/')) {
+                throw new \RuntimeException('No room.');
+            }
+        });
+        $this->assertSame(1, Backups::make()['files']['waiting']);
+        $this->assertCount(1, Backups::all());
+        $this->assertSame([self::COPIES.'cv.pdf'], $this->copies());
+    }
+
     public function test_a_file_whose_record_has_the_wrong_size_still_comes_back(): void
     {
         $this->paper()->update(['size' => 3]);
@@ -277,7 +313,7 @@ class BackupFilesTest extends TestCase
         config(['nevela.backups.keep' => 1]);
         $busy = 0;
         // Each file takes 40 minutes: two hours in all, and the lock is for one.
-        $this->backupsDisk(reading: function (string $path) use (&$busy) {
+        $this->hook('backups', reading: function (string $path) use (&$busy) {
             if (str_contains($path, '/files/')) {
                 $this->travel(40)->minutes();
                 try {
@@ -299,7 +335,7 @@ class BackupFilesTest extends TestCase
         $made = Backups::make()['name'];
         $kept = $this->paper('later');
         // Reading the backup takes so long that the lock runs out and another takes it.
-        $this->backupsDisk(reading: function (string $path) use ($made) {
+        $this->hook('backups', reading: function (string $path) use ($made) {
             if (str_ends_with($path, $made)) {
                 $this->travel(2)->hours();
                 Cache::lock('nevela:backups', 3600)->get();
@@ -329,7 +365,7 @@ class BackupFilesTest extends TestCase
         $this->paper();
         $made = Backups::make()['name'];
         Uploads::discard('private/applications/cv/2026/12/cv.pdf');
-        $this->backupsDisk(stuck: $made);
+        $this->hook('backups', stuck: $made);
         config(['nevela.backups.keep' => 1]);
         Backups::make();
         try {
@@ -348,7 +384,7 @@ class BackupFilesTest extends TestCase
         Backups::make();
         config(['nevela.backups.keep' => 1]);
         // Written once the database's copy is made, and before the files are looked at.
-        $this->backupsDisk(writing: function (string $path) {
+        $this->hook('backups', writing: function (string $path) {
             if (! str_contains($path, '/lists/')) {
                 Uploads::discard('private/applications/cv/2026/12/cv.pdf');
             }
@@ -375,10 +411,10 @@ class BackupFilesTest extends TestCase
         $this->assertStringContainsString('Kept in the same place as the uploaded files', $said);
     }
 
-    /** The backups disk, with something happening as a file is read or written, or one file that can't be deleted. */
-    private function backupsDisk(?\Closure $reading = null, ?\Closure $writing = null, ?string $stuck = null): void
+    /** A disk with something happening as a file is read (which may answer instead) or written, or one file that can't be deleted. */
+    private function hook(string $name, ?\Closure $reading = null, ?\Closure $writing = null, ?string $stuck = null): void
     {
-        $disk = Storage::disk('backups');
+        $disk = Storage::disk($name);
         $hooked = new class($disk->getDriver(), $disk->getAdapter(), $disk->getConfig()) extends FilesystemAdapter
         {
             public ?\Closure $reading = null;
@@ -389,9 +425,7 @@ class BackupFilesTest extends TestCase
 
             public function readStream($path)
             {
-                ($this->reading ?? fn () => null)($path);
-
-                return parent::readStream($path);
+                return ($this->reading ?? fn () => null)($path) ?? parent::readStream($path);
             }
 
             public function writeStream($path, $resource, array $options = [])
@@ -407,7 +441,7 @@ class BackupFilesTest extends TestCase
             }
         };
         [$hooked->reading, $hooked->writing, $hooked->stuck] = [$reading, $writing, $stuck];
-        Storage::set('backups', $hooked);
+        Storage::set($name, $hooked);
     }
 
     public function test_files_alone_can_be_put_back(): void

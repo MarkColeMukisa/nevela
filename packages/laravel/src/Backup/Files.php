@@ -92,8 +92,8 @@ final class Files
             $wanted = self::temp();
             $finished = self::temp();
             $summary = self::wanted($wanted, $noted);
-            $sizes = self::copySizes();
             self::putList($backup, $wanted, $summary);
+            $sizes = self::copySizes();
 
             $stored = self::stored();
             $done = array_merge($summary, ['missing' => 0, 'waiting' => 0]);
@@ -156,7 +156,7 @@ final class Files
             $list = self::temp();
             self::getList($backup, $list);
             $there = [];
-            $copies = null;
+            $copies = $sizes = null;
             foreach (self::lines($list) as $file) {
                 if (! Backups::hold()) {
                     throw new BackupFailed('Another backup or a restore started before the files were put back.');
@@ -169,7 +169,8 @@ final class Files
                         continue;
                     }
                     $copies ??= self::stored();
-                    $state = self::whole($file, $copies)
+                    $sizes ??= self::copySizes();
+                    $state = self::whole($file, $copies, $sizes)
                         ? self::copy(self::disk(), self::copyPath($file), $disk, $file['path'], $file['public'] ? 'public' : 'private')
                         : 'missing';
                 } catch (Throwable $e) {
@@ -228,6 +229,21 @@ final class Files
             return null;
         } finally {
             self::discard($list);
+        }
+    }
+
+    /**
+     * Whether what a backup includes is written down, or it includes no files. If neither,
+     * collect() doesn't know which copies it needs.
+     */
+    public static function accountedFor(string $backup): bool
+    {
+        try {
+            return ! self::enabled() || self::disk()->exists(self::listPath($backup));
+        } catch (Throwable $e) {
+            report($e);
+
+            return false;
         }
     }
 
@@ -349,7 +365,15 @@ final class Files
             }
             $state = self::copy($from, $file['path'], self::disk(), $path, 'private');
             if ($state === 'copied') {
-                $file['copy'] = $stored[$path] = self::disk()->size($path);
+                $size = self::disk()->size($path);
+                // A download that broke off can look like the end of the file.
+                if ($size !== $file['size'] && $size !== $from->size($file['path'])) {
+                    self::disk()->delete($path);
+                    unset($stored[$path]);
+
+                    return 'failed';
+                }
+                $file['copy'] = $stored[$path] = $size;
             }
         } catch (Throwable $e) {
             if ($tell) {
@@ -368,14 +392,15 @@ final class Files
      *
      * @param  StoredFile  $file
      * @param  array<string, int|null>  $stored
+     * @param  array<string, int>  $sizes  From copySizes()
      */
-    private static function whole(array $file, array $stored): bool
+    private static function whole(array $file, array $stored, array $sizes): bool
     {
         $path = self::copyPath($file);
         if (! array_key_exists($path, $stored)) {
             return false;
         }
-        $size = $file['copy'] ?? $file['size'];
+        $size = $file['copy'] ?? $sizes[$path] ?? $file['size'];
 
         return $size === null || $stored[$path] === null || $stored[$path] === $size;
     }
@@ -388,8 +413,9 @@ final class Files
      */
     private static function copySizes(): array
     {
-        $list = self::temp();
+        $list = null;
         try {
+            $list = self::temp();
             $paths = self::disk()->files(self::folder('lists'));
             rsort($paths);
             foreach ($paths as $path) {
@@ -412,6 +438,11 @@ final class Files
                     return $sizes;
                 }
             }
+
+            return [];
+        } catch (Throwable $e) {
+            // Only a help: without it, a file whose record is wrong is compared with the file itself.
+            report($e);
 
             return [];
         } finally {
