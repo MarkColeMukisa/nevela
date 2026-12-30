@@ -18,7 +18,7 @@ use Throwable;
 /**
  * Copies of the whole database, kept on a Laravel disk (nevela.backups): made on its schedule by
  * the scheduler, on demand by `php nevela backup` or the dashboard's Backups page, and put
- * back by `php nevela backup:restore` or that page.
+ * back by `php nevela backup:restore` or that page. The uploaded files go with them (Files).
  *
  * One file per copy, gzipped, named for when it was made and why:
  * `2026-12-26-033000-scheduled.sql.gz`. SQLite is copied with VACUUM INTO, which is safe
@@ -177,7 +177,7 @@ final class Backups
     /**
      * Make a copy now. `reason`: one of REASONS, which goes in its name.
      *
-     * @return array{name: string, size: int, createdAt: string, reason: string, kind: string}
+     * @return array{name: string, size: int, createdAt: string, reason: string, kind: string, files: array{count: int, bytes: int, missing: int, waiting: int}|null}
      */
     public static function make(string $reason = 'manual'): array
     {
@@ -186,15 +186,18 @@ final class Backups
 
     /**
      * Put a copy back: every table becomes what it was then. A copy of the database as it is
-     * now is made first, and its name returned, so this can be undone.
+     * now is made first, and its name returned, so this can be undone. Then the backup's
+     * uploaded files that are gone are put back; `$files` is how that went (Files::restore).
+     *
+     * @param  array{restored: int, missing: int, paths: list<string>}|null  $files
      */
-    public static function restore(string $name): string
+    public static function restore(string $name, ?array &$files = null): string
     {
         if (! self::exists($name)) {
             throw new BackupFailed("There is no backup called {$name}.");
         }
 
-        return self::locked(function () use ($name) {
+        return self::locked(function () use ($name, &$files) {
             $driver = self::driver();
             $isSqlite = str_ends_with($name, '.sqlite.gz');
             if ($isSqlite !== ($driver === 'sqlite')) {
@@ -227,18 +230,42 @@ final class Backups
             } finally {
                 @unlink($raw);
             }
+            $files = Files::restore($name);
 
             return $safety;
         });
     }
 
-    /** Remove one copy. */
+    /**
+     * Put back only a backup's uploaded files that are gone, and leave the database as it is.
+     *
+     * @return array{restored: int, missing: int, paths: list<string>}|null Null when the backup has no files
+     */
+    public static function restoreFiles(string $name): ?array
+    {
+        if (! self::exists($name)) {
+            throw new BackupFailed("There is no backup called {$name}.");
+        }
+
+        return self::locked(fn () => Files::restore($name));
+    }
+
+    /** Remove one copy, and the uploaded files only it had. */
     public static function delete(string $name): void
     {
         if (! self::exists($name)) {
             throw new BackupFailed("There is no backup called {$name}.");
         }
         self::disk()->delete(self::path($name));
+        Files::forget($name);
+        try {
+            self::locked(fn () => Files::collect());
+        } catch (BackupFailed $e) {
+            // A backup is running: it, or the next one, clears them.
+            if (! self::busy($e)) {
+                throw $e;
+            }
+        }
     }
 
     /** Keep the newest `keep()`, and never `$just`, the one that was just made. Returns how many went. */
@@ -248,6 +275,7 @@ final class Backups
         foreach (array_slice(self::all(), self::keep()) as $old) {
             if ($old['name'] !== $just && $old['name'] !== $also) {
                 self::disk()->delete(self::path($old['name']));
+                Files::forget($old['name']);
                 $removed++;
             }
         }
@@ -255,7 +283,7 @@ final class Backups
         return $removed;
     }
 
-    /** @return array{name: string, size: int, createdAt: string, reason: string, kind: string} */
+    /** @return array{name: string, size: int, createdAt: string, reason: string, kind: string, files: array{count: int, bytes: int, missing: int, waiting: int}|null} */
     private static function makeUnlocked(string $reason, ?string $keepToo = null): array
     {
         if (! in_array($reason, self::REASONS, true)) {
@@ -303,9 +331,12 @@ final class Backups
             @unlink($raw);
             @unlink($packed);
         }
+        // After the database's copy is safe: nothing about a file can lose it.
+        $files = Files::backUp($name);
         self::prune($name, $keepToo);
+        Files::collect();
 
-        return self::describe($name);
+        return self::describe($name) + ['files' => $files];
     }
 
     /**

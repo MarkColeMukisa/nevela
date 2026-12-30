@@ -447,12 +447,13 @@ The same run removes files uploaded through a public form and never sent, and pe
 ## nevela backup
 
 ```sh
-nevela backup                    # a backup of the database, now
+nevela backup                    # a backup of the database and uploaded files, now
 nevela backup --list             # the ones there are
 nevela backup:restore <name>     # put one back; --latest for the latest, --force not to be asked
+nevela backup:restore <name> --files   # only put back uploaded files that are gone
 ```
 
-Makes a gzipped copy of the whole database on the backups disk, and keeps the latest 14, or as many as the schedule says. The scheduler makes them on [the schedule set on the Backups page](/guides/backups/#the-schedule), each day at 03:30 until then. `backup:restore` replaces every table with the backup's, after making a backup of the database as it is now. Administrators can do the same from the admin's Backups page. See [Backups](/guides/backups/).
+Makes a gzipped copy of the whole database on the backups disk, with [the uploaded files](/guides/backups/#uploaded-files), and keeps the latest 14, or as many as the schedule says. The scheduler makes them on [the schedule set on the Backups page](/guides/backups/#the-schedule), each day at 03:30 until then. `backup:restore` replaces every table with the backup's, after making a backup of the database as it is now, and puts back uploaded files that are gone. Administrators can do the same from the admin's Backups page. See [Backups](/guides/backups/).
 
 ## nevela disposable
 

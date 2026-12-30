@@ -6,6 +6,16 @@ import { confirmAskedOf, type ConfirmAsked } from "@/lib/confirm";
 import { laravel } from "@/lib/laravel";
 import { getSession } from "@/lib/session";
 
+/** The uploaded files a backup includes (Laravel's Backup\Files). */
+export interface BackupFiles {
+  count: number;
+  bytes: number;
+  /** Gone from where they were uploaded, and in no backup. */
+  missing: number;
+  /** Not copied yet: the next backup carries on. */
+  waiting: number;
+}
+
 /** One copy of the database, as Laravel's Backup\Backups lists it. */
 export interface Backup {
   name: string;
@@ -14,6 +24,8 @@ export interface Backup {
   /** Why it was made: scheduled, manual, cli or before-restore. */
   reason: string;
   kind: string;
+  /** Null for one without files; missing from an API before 0.60. */
+  files?: BackupFiles | null;
 }
 
 export type Frequency = "daily" | "weekly" | "monthly" | "yearly";
@@ -55,6 +67,8 @@ export interface Automatic extends Plan {
 
 export interface BackupList {
   data: Backup[];
+  /** Whether new backups include uploaded files, and are kept in the same place as them. Missing from an API before 0.60. */
+  files?: { enabled: boolean; besideUploads: boolean };
   disk: string;
   keep: number;
   /** The time of day it is made ("03:30"), or null when it isn't scheduled. */
@@ -102,9 +116,16 @@ export async function downloadBackupAction(name: string): Promise<BackupResult<{
   return result.ok ? { ok: true, data: { href: `/api/${result.data.path}` } } : result;
 }
 
-/** Put one back. Every table becomes what it was then; Laravel makes a backup of now first. */
-export async function restoreBackupAction(name: string): Promise<BackupResult<{ restored: string; safety: string }>> {
-  const result = await send<{ restored: string; safety: string }>(`_nevela/backups/${encodeURIComponent(name)}/restore?confirm=${encodeURIComponent(name)}`, "POST");
+export interface Restored {
+  restored: string;
+  safety: string;
+  /** Uploaded files put back, and those that couldn't be. Null when the backup has none. */
+  files?: { restored: number; missing: number; paths: string[] } | null;
+}
+
+/** Put one back. Every table becomes what it was then, and lost files return; Laravel makes a backup of now first. */
+export async function restoreBackupAction(name: string): Promise<BackupResult<Restored>> {
+  const result = await send<Restored>(`_nevela/backups/${encodeURIComponent(name)}/restore?confirm=${encodeURIComponent(name)}`, "POST");
   // Every page may show something different now.
   if (result.ok) revalidatePath("/dashboard", "layout");
   return result;

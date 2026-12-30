@@ -12,6 +12,7 @@ use Nevela\Laravel\Auth\Challenges;
 use Nevela\Laravel\Auth\Confirmation;
 use Nevela\Laravel\Backup\BackupFailed;
 use Nevela\Laravel\Backup\Backups;
+use Nevela\Laravel\Backup\Files;
 use Nevela\Laravel\Backup\Schedule;
 use Nevela\Laravel\Console\DeployCheckCommand;
 use Nevela\Laravel\Notices\Announce;
@@ -39,7 +40,8 @@ final class BackupsController extends Controller
         $problem = Backups::problem();
 
         return response()->json([
-            'data' => Backups::all(),
+            'data' => array_map(fn (array $backup) => $backup + ['files' => Files::summary($backup['name'])], Backups::all()),
+            'files' => ['enabled' => Files::enabled(), 'besideUploads' => Files::besideUploads()],
             'disk' => Backups::diskName(),
             'keep' => Backups::keep(),
             'schedule' => Backups::scheduled() ? Backups::at() : null,
@@ -141,12 +143,15 @@ final class BackupsController extends Controller
         $this->found($name);
         abort_unless($request->query('confirm') === $name, 422, 'Name the backup to put back in ?confirm=, to show it is the one meant.');
         Confirmation::requireForRequest($request);
-        $safety = $this->attempt(fn () => Backups::restore($name));
+        $files = null;
+        $safety = $this->attempt(function () use ($name, &$files) {
+            return Backups::restore($name, $files);
+        });
         // The person who asked may not be in the copy: they are told with the others, by
         // name taken before, and the answer goes out whatever happened to their token.
-        Announce::backupRestored($name, $safety, $request->user());
+        Announce::backupRestored($name, $safety, $request->user(), $files);
 
-        return response()->json(['restored' => $name, 'safety' => $safety]);
+        return response()->json(['restored' => $name, 'safety' => $safety, 'files' => $files]);
     }
 
     /** DELETE _nevela/backups/{name}?confirm={name} */

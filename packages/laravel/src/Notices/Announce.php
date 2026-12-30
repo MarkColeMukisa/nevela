@@ -102,6 +102,27 @@ final class Announce
     }
 
     /**
+     * The scheduled backup has the database but not every uploaded file.
+     *
+     * @param  array{count: int, bytes: int, missing: int, waiting: int}  $files
+     */
+    public static function backupFilesIncomplete(string $name, array $files): void
+    {
+        $why = array_filter([
+            $files['waiting'] > 0 ? "{$files['waiting']} couldn't be copied yet; the next backup tries again." : null,
+            $files['missing'] > 0 ? "{$files['missing']} are gone from where they were uploaded." : null,
+        ]);
+        Notices::toAdmins(new Notice(
+            'The scheduled backup is missing uploaded files',
+            body: "The database is in {$name}. Of {$files['count']} files, ".implode(' ', $why),
+            url: '/dashboard/backups',
+            tone: 'warning',
+            kind: 'backup.files',
+            group: 'backup.files',
+        ));
+    }
+
+    /**
      * Someone changed when backups are made, or how many are kept. Turning them off, or keeping
      * fewer, is a warning: it is also what someone covering their tracks would do.
      *
@@ -132,12 +153,17 @@ final class Announce
         ));
     }
 
-    /** A backup was put back: every administrator is told, with the one to undo it by. */
-    public static function backupRestored(string $name, string $safety, mixed $by): void
+    /**
+     * A backup was put back: every administrator is told, with the one to undo it by.
+     *
+     * @param  array{restored: int, missing: int, paths: list<string>}|null  $files
+     */
+    public static function backupRestored(string $name, string $safety, mixed $by, ?array $files = null): void
     {
         Notices::toAdmins(new Notice(
             ($by === null ? 'The database was restored' : ($by->name ?? 'An administrator').' restored the database').' from a backup',
-            body: "From {$name}. The database as it was just before is in {$safety}.",
+            body: "From {$name}. The database as it was just before is in {$safety}.".
+                (($files['missing'] ?? 0) > 0 ? " {$files['missing']} uploaded files couldn't be put back." : ''),
             url: '/dashboard/backups',
             tone: 'warning',
             kind: 'backup.restored',

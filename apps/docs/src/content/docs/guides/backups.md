@@ -1,20 +1,41 @@
 ---
 title: Backups
-description: "A copy of the whole database on a schedule you set, and on demand: kept on a Laravel disk, listed, downloaded and put back from the admin's Backups page or with php nevela backup."
+description: "A copy of the whole database and the uploaded files, on a schedule you set, and on demand: kept on a Laravel disk, listed, downloaded and put back from the admin's Backups page or with php nevela backup."
 ---
 
 Every Nevela app backs up its database on a schedule: each day at 03:30 until an administrator changes it on the Backups page. Each backup is one gzipped file with a copy of every table, named for when it was made and why: `2026-12-26-033000-scheduled.sql.gz`. The latest 14 are kept, unless you change how many.
 
+[Uploaded files](#uploaded-files) go with it: pictures, documents and private files.
+
 ## On the dashboard
 
-Administrators find **Backups** in the admin's menu. A backup holds everything, so nobody else sees the page, and the API refuses anyone else too.
+Administrators find **Backups** in the admin's menu. A backup holds the whole database, so nobody else sees the page, and the API refuses anyone else too.
 
 - **Back up now** makes one.
-- **Download** saves one to your computer. It asks you to confirm it's you first. The link works once, for five minutes, and the other administrators are told in their bell.
-- **Restore** puts one back. Type the backup's name to show it's the one you mean, then confirm it's you. Every table becomes what it was in the backup, so anything added or changed since is gone, for everyone. A backup of the database as it is now is made first, named `…-before-restore`, and restoring that one undoes the restore. If your own account is newer than the backup, you are signed out. The other administrators are told.
-- The bin icon removes a backup, after the same confirmation. The database itself isn't changed.
+- **Download** saves one's database to your computer, without the uploaded files. It asks you to confirm it's you first. The link works once, for five minutes, and the other administrators are told in their bell.
+- **Restore** puts one back. Type the backup's name to show it's the one you mean, then confirm it's you. Every table becomes what it was in the backup, so anything added or changed since is gone, for everyone. Uploaded files that have gone missing are put back. A backup of the database as it is now is made first, named `…-before-restore`, and restoring that one undoes the restore. If your own account is newer than the backup, you are signed out. The other administrators are told.
+- The bin icon removes a backup, after the same confirmation, with the files no other backup has. The database itself isn't changed.
 
 If a scheduled backup fails, every administrator is told in the bell, and the page says why.
+
+## Uploaded files
+
+The database only says which file belongs to which record. The files themselves are on [their own disks](/guides/images/), so each backup copies them as well: every file uploaded through Nevela, the sizes made from a picture, its original, and private files.
+
+- **Each file is copied once.** A stored file's name is never used again, so later backups share the copy and add only what is new. The first backup of an app with many files is the long one: make it on the server, with `php nevela backup`.
+- **A copy is kept as long as a backup that includes it.** A file you delete today can be put back until the last backup from before then is removed.
+- **Restoring puts back the files that are gone**, public ones public and private ones private. A file that is there is left as it is, and nothing uploaded since is removed.
+- **A file that can't be copied doesn't stop the backup.** The database is saved first. The Backups page then says how many files are *not copied yet* (the next backup carries on) or *already gone* (missing from their disk and in no backup), and administrators are told when a scheduled backup finds either.
+
+To put lost files back and leave the database as it is:
+
+```sh
+php nevela backup:restore --latest --files
+```
+
+Files your own code stores without Nevela's uploads have no record in `nevela_uploads`, and are not included.
+
+`NEVELA_BACKUP_FILES=false` backs up the database alone.
 
 ## The schedule
 
@@ -81,12 +102,17 @@ So in production, point backups at another disk: an S3 or Cloudflare R2 bucket s
 NEVELA_BACKUP_DISK=s3
 ```
 
+Use a private bucket, since private files and the whole database are in it. If it is also the bucket uploads are in, a file deleted by mistake can be put back, but losing the bucket loses the files and their backups together. A bucket of its own, best with another provider, covers that too. The Backups page and `php nevela deploy:check` say when they share one.
+
+On the disk, `nevela-backups/` holds the databases, `nevela-backups/files/` the uploaded files, and `nevela-backups/lists/` which files each backup includes.
+
 ## Settings
 
 | `.env` | Default | |
 |---|---|---|
 | `NEVELA_BACKUP_DISK` | `local` | The Laravel disk backups are kept on. |
 | `NEVELA_BACKUP_FOLDER` | `nevela-backups` | The folder on it. |
+| `NEVELA_BACKUP_FILES` | `true` | Whether backups include [uploaded files](#uploaded-files). |
 | `NEVELA_BACKUP_KEEP` | `14` | How many are kept, until set on the Backups page. The oldest goes when there is one more. |
 | `NEVELA_BACKUP_SCHEDULE` | `true` | Whether one is made each day, until [the schedule](#the-schedule) is set on the Backups page. Needs [the scheduler](/reference/commands/#what-the-scheduler-runs). |
 | `NEVELA_BACKUP_AT` | `03:30` | When, in the app's timezone, until the schedule is set on the Backups page. |
