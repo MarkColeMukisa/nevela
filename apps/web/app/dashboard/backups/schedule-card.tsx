@@ -244,7 +244,7 @@ export function ScheduleCard({ automatic, held }: { automatic: Automatic; held: 
                 )}
               </span>
               <span>
-                Nothing is backed up on its own until it is. On a server, add the cron line <code className="font-mono text-xs whitespace-nowrap">* * * * * cd /path/to/your-app/apps/api &amp;&amp; php artisan schedule:run</code> (Laravel Cloud and Forge
+                Nothing is backed up on its own until it is. On a server, add the cron line <code className="font-mono text-xs break-all">* * * * * cd /path/to/your-app/apps/api &amp;&amp; php artisan schedule:run</code> (Laravel Cloud and Forge
                 can do it for you). On your computer, <code className="font-mono text-xs whitespace-nowrap">php artisan schedule:work</code>.
               </span>
             </div>

@@ -32,7 +32,9 @@ export function BackUpNowButton({ disabled }: { disabled?: boolean }) {
         startTransition(async () => {
           const result = await backUpNowAction();
           if (!result.ok) return void toast.error(result.error);
-          toast.success(`Backed up: ${result.data.data.name}`);
+          const { name, files } = result.data.data;
+          if (files && files.waiting > 0) toast.warning(`The database is backed up, but ${files.waiting} of ${files.count} uploaded files aren't yet. Back up again to carry on.`, { duration: 15000 });
+          else toast.success(`Backed up: ${name}`);
           router.refresh();
         })
       }
@@ -68,7 +70,9 @@ export function BackupRowActions({ name, mayRestore }: { name: string; mayRestor
       setAsking(null);
       setTyped("");
       if (!result.ok) return void toast.error(result.error);
-      toast.success(`Restored ${result.data.restored}. The database as it was just before is in ${result.data.safety}.`, { duration: 15000 });
+      const { restored, safety, files } = result.data;
+      toast.success(`Restored ${restored}. The database as it was just before is in ${safety}.${files?.restored ? ` Uploaded files put back: ${files.restored}.` : ""}`, { duration: 15000 });
+      if (files?.missing) toast.warning(`Uploaded files that couldn't be put back: ${files.missing}.`, { duration: 15000 });
       router.refresh();
     });
 
@@ -83,7 +87,7 @@ export function BackupRowActions({ name, mayRestore }: { name: string; mayRestor
 
   return (
     <div className="flex items-center justify-end gap-1">
-      <Button variant="ghost" size="icon-sm" disabled={pending} onClick={download} aria-label={`Download ${name}`} title="Download">
+      <Button variant="ghost" size="icon-sm" disabled={pending} onClick={download} aria-label={`Download the database from ${name}`} title="Download the database">
         {pending && asking === null ? <Spinner /> : <DownloadIcon />}
       </Button>
       {mayRestore && (
@@ -100,7 +104,8 @@ export function BackupRowActions({ name, mayRestore }: { name: string; mayRestor
           <AlertDialogHeader>
             <AlertDialogTitle>Put this backup back?</AlertDialogTitle>
             <AlertDialogDescription>
-              Every table becomes what it was in {name}. Anything added or changed since is replaced, for everyone. A backup of the database as it is now is made
+              Every table becomes what it was in {name}. Anything added or changed since is replaced, for everyone. Its uploaded files that are
+              gone are put back. A backup of the database as it is now is made
               first, so this can be undone the same way. If your account is newer than the backup, you&apos;ll be signed out.
             </AlertDialogDescription>
           </AlertDialogHeader>

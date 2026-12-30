@@ -174,6 +174,9 @@ final class DeployCheckCommand extends Command
         if ($production && $problem === null && $driver === 'local') {
             $this->note('', 'Kept on this server\'s own disk. Where the disk is replaced at each deploy (containers, Laravel Cloud), set NEVELA_BACKUP_DISK to an S3 or R2 disk.');
         }
+        if ($production && $problem === null && \Nevela\Laravel\Backup\Files::enabled() && \Nevela\Laravel\Backup\Files::besideUploads()) {
+            $this->note('', 'Kept in the same place as the uploaded files: losing it loses both. Point NEVELA_BACKUP_DISK at a bucket of its own.');
+        }
     }
 
     /**

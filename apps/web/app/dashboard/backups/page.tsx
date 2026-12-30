@@ -31,8 +31,12 @@ function size(bytes: number): string {
   return `${unit === 0 ? value : value.toFixed(1)} ${units[unit]}`;
 }
 
+function files(count: number): string {
+  return `${count.toLocaleString("en")} ${count === 1 ? "file" : "files"}`;
+}
+
 /**
- * Copies of the whole database: made on the schedule set here, or now; downloaded, put back or removed.
+ * Copies of the whole database and the uploaded files: made on the schedule set here, or now; downloaded, put back or removed.
  * For administrators, since a backup is everything. Laravel says which there are and does
  * the work (Backup\Backups); downloading, restoring and removing ask them to confirm it's them.
  */
@@ -60,12 +64,13 @@ export default async function BackupsPage() {
   }
 
   const automatic = backups.automatic;
+  const withFiles = backups.files?.enabled ?? false;
   const total = backups.data.reduce((sum, backup) => sum + backup.size, 0);
   return (
     <>
       <PageHeader
         title="Backups"
-        description={`Copies of the whole database, on a schedule you set or when you ask. Kept on the ${backups.disk} disk. On the server: php nevela backup.`}
+        description={`Copies of the whole database${withFiles ? " and the uploaded files" : ""}, on a schedule you set or when you ask. Kept on the ${backups.disk} disk. On the server: php nevela backup.`}
         crumbs={crumbs}
         actions={<BackUpNowButton disabled={backups.problem !== null} />}
       />
@@ -77,7 +82,13 @@ export default async function BackupsPage() {
         </Alert>
       )}
 
-      <div className="grid items-start gap-6 xl:grid-cols-2">
+      {withFiles && backups.files?.besideUploads && (
+        <p className="text-sm text-muted-foreground">
+          Backups are kept in the same place as the uploaded files, so losing it would lose both. Give them a bucket of their own with <code>NEVELA_BACKUP_DISK</code>.
+        </p>
+      )}
+
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         {automatic ? (
           <ScheduleCard automatic={automatic} held={backups.data.length} />
         ) : (
@@ -127,6 +138,13 @@ export default async function BackupsPage() {
                       <span className="truncate font-mono text-xs text-muted-foreground" title={backup.name}>
                         {backup.name} · {size(backup.size)}
                       </span>
+                      {backup.files !== undefined && (
+                        <span className="text-xs text-muted-foreground">
+                          {backup.files === null ? "Database only" : `With ${files(backup.files.count)} · ${size(backup.files.bytes)}`}
+                          {backup.files && backup.files.waiting > 0 && <span className="text-destructive"> · {backup.files.waiting} not copied yet</span>}
+                          {backup.files && backup.files.missing > 0 && <span className="text-destructive"> · {backup.files.missing} already gone</span>}
+                        </span>
+                      )}
                     </div>
                     <BackupRowActions name={backup.name} mayRestore={backups.mayRestore} />
                   </li>

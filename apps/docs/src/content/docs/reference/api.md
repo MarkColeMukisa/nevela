@@ -355,19 +355,21 @@ A unique value held by a deleted record is still taken. Creating another with it
 
 ## Backups
 
-Copies of the whole database, for administrators only; anyone else gets 403. `{name}` is a backup's file name, such as `2026-12-26-033000-scheduled.sqlite.gz`. See [Backups](/guides/backups/).
+Copies of the whole database and the uploaded files, for administrators only; anyone else gets 403. `{name}` is a backup's file name, such as `2026-12-26-033000-scheduled.sqlite.gz`. See [Backups](/guides/backups/).
 
 | Request | What it does | Success |
 |---|---|---|
-| `GET /_nevela/backups` | The backups, the latest first, and how they are kept | `200 { data, disk, keep, schedule, driver, problem, mayRestore, automatic }` |
+| `GET /_nevela/backups` | The backups, the latest first, and how they are kept | `200 { data, files, disk, keep, schedule, driver, problem, mayRestore, automatic }` |
 | `POST /_nevela/backups` | Back up now | `201 { data }` |
 | `PUT /_nevela/backups/schedule` | Set [the schedule](/guides/backups/#the-schedule). Asks the caller to confirm it's them. | `200 { automatic }` |
 | `POST /_nevela/backups/{name}/download` | A download link that works once, for five minutes. Asks the caller to [confirm it's them](#confirming-its-you). | `200 { path }` |
-| `GET /_nevela/backups/{name}/file?ticket=…` | The file, gzipped, for the person the link was made for | `200` |
-| `POST /_nevela/backups/{name}/restore?confirm={name}` | Put it back, after backing up now. Asks the caller to confirm it's them. | `200 { restored, safety }` |
+| `GET /_nevela/backups/{name}/file?ticket=…` | The database's copy, gzipped, for the person the link was made for | `200` |
+| `POST /_nevela/backups/{name}/restore?confirm={name}` | Put it back, after backing up now. Asks the caller to confirm it's them. | `200 { restored, safety, files }` |
 | `DELETE /_nevela/backups/{name}?confirm={name}` | Remove it. Asks the caller to confirm it's them. | `200 { removed }` |
 
-`safety` is the name of the backup made just before the restore: restoring it undoes the restore.
+`safety` is the name of the backup made just before the restore: restoring it undoes the restore. `files` there is `{ restored, missing, paths }`: how many uploaded files were put back, how many couldn't be, and the first ten of those. It is `null` for a backup of the database alone: one made before backups had files, or with `NEVELA_BACKUP_FILES=false`.
+
+Each backup in `data` has `files`: `{ count, bytes, missing, waiting }`, or `null` for one of the database alone. `missing` files were gone from their disk; `waiting` ones are left for the next backup. Beside `data`, `files` is `{ enabled, besideUploads }`: whether new backups include files, and whether they are kept in the same place as the uploads.
 
 `automatic` is the schedule, when it next runs, and how the last scheduled backup went:
 

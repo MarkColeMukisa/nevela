@@ -406,12 +406,15 @@ return [
     ],
 
     /*
-    | Backups: a gzipped copy of the whole database, made each night at `at` by the scheduler,
+    | Backups: a gzipped copy of the whole database, with the uploaded files, made each night at `at` by the scheduler,
     | and on demand by `php nevela backup` or the dashboard's Backups page (administrators).
     |
     | disk      The Laravel disk they are kept on. "local" is this server's storage/app/private:
     |           fine on a server of your own, lost on a host whose disk is replaced at each
-    |           deploy (containers, Laravel Cloud). Point it at an S3 or R2 disk there.
+    |           deploy (containers, Laravel Cloud). Point it at an S3 or R2 disk there: best a
+    |           bucket of its own, never one anyone can read. Private files are copied to it.
+    | files     Include uploaded files: pictures, their originals, documents and private files.
+    |           Each is copied once and kept while a backup that is kept names it.
     | keep      How many are kept; the oldest goes when there is one more.
     | binaries  The folder pg_dump and psql (Postgres) or mysqldump and mysql are in, when
     |           they aren't on the PATH. SQLite needs neither.
@@ -421,6 +424,7 @@ return [
     'backups' => [
         'disk' => env('NEVELA_BACKUP_DISK', 'local'),
         'folder' => env('NEVELA_BACKUP_FOLDER', 'nevela-backups'),
+        'files' => env('NEVELA_BACKUP_FILES', true),
         'keep' => (int) env('NEVELA_BACKUP_KEEP', 14),
         'schedule' => env('NEVELA_BACKUP_SCHEDULE', true),
         'at' => env('NEVELA_BACKUP_AT', '03:30'),

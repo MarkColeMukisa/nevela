@@ -8,6 +8,19 @@ The first line under a version, in italics, is the release in a few words. The d
 
 ## [Unreleased]
 
+### Added
+
+- **Backups include the uploaded files.** Each backup copies the files uploaded through Nevela as well as the database: pictures with their sizes and originals, documents, and private files. Each file is copied once and kept while a backup that includes it is. Restoring puts back the ones that are gone; `php nevela backup:restore <name> --files` does only that and leaves the database as it is. The Backups page says how many files each backup has and how many couldn't be copied, and administrators are told when a scheduled one is missing some. On by default, so the backups disk will hold a copy of every upload; `NEVELA_BACKUP_FILES=false` turns it off. See [Uploaded files](apps/docs/src/content/docs/guides/backups.md#uploaded-files).
+- The Backups page and `deploy:check` say when backups are kept in the same place as the uploads (one bucket, or the server's own disk), where losing it loses both.
+- `files` in `GET /_nevela/backups`, on each backup, and in the answer to a restore.
+
+### Fixed
+
+- On a phone, the Backups page was wider than the screen.
+- With the cache in the database (the default), putting back a backup less than an hour old left backups refused as "already running" until the hour was up.
+- A backup or restore that takes over an hour keeps its lock, so another can't start in the middle of it.
+- A backup that can't be removed from its disk says so, rather than that it was removed.
+
 ## [0.59.1] - 2026-12-28
 
 *Built and tested on Laravel 13.49*

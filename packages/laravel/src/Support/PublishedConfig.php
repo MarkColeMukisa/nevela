@@ -71,6 +71,7 @@ final class PublishedConfig
         'mcp.url' => '0.54.0',
         'chat' => '0.55.0',
         'backups' => '0.58.0',
+        'backups.files' => '0.60.0',
     ];
 
     /**
