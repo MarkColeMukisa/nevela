@@ -102,7 +102,7 @@ So in production, point backups at another disk: an S3 or Cloudflare R2 bucket s
 NEVELA_BACKUP_DISK=s3
 ```
 
-Use a private bucket, since private files and the whole database are in it. If it is also the bucket uploads are in, a file deleted by mistake can be put back, but losing the bucket loses the files and their backups together. A bucket of its own, best with another provider, covers that too. The Backups page and `php nevela deploy:check` say when they share one.
+Use a private bucket, since private files and the whole database are in it. If it is also the bucket uploads are in, a file deleted by mistake can be put back, but losing the bucket loses the files and their backups together. A bucket of its own, best with another provider, covers that too. The Backups page and `php nevela deploy:check` say when they share one, or when both are on the server's own disk.
 
 On the disk, `nevela-backups/` holds the databases, `nevela-backups/files/` the uploaded files, and `nevela-backups/lists/` which files each backup includes.
 

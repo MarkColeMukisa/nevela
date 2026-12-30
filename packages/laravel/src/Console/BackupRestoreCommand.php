@@ -94,7 +94,11 @@ final class BackupRestoreCommand extends Command
         if ($files === null) {
             return;
         }
-        $this->components->info($files['restored'] === 0 ? 'No uploaded files needed putting back.' : "Put back {$files['restored']} uploaded files.");
+        if ($files['restored'] > 0) {
+            $this->components->info("Put back {$files['restored']} uploaded files.");
+        } else {
+            $this->components->info($files['missing'] > 0 ? 'No uploaded files were put back.' : 'No uploaded files needed putting back.');
+        }
         if ($files['missing'] > 0) {
             $this->components->warn("{$files['missing']} uploaded files couldn't be put back".($files['paths'] === [] ? '.' : ', such as:'));
             foreach ($files['paths'] as $path) {

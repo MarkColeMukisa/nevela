@@ -367,7 +367,7 @@ Copies of the whole database and the uploaded files, for administrators only; an
 | `POST /_nevela/backups/{name}/restore?confirm={name}` | Put it back, after backing up now. Asks the caller to confirm it's them. | `200 { restored, safety, files }` |
 | `DELETE /_nevela/backups/{name}?confirm={name}` | Remove it. Asks the caller to confirm it's them. | `200 { removed }` |
 
-`safety` is the name of the backup made just before the restore: restoring it undoes the restore. `files` there is `{ restored, missing, paths }`: how many uploaded files were put back, how many couldn't be, and the first ten of those.
+`safety` is the name of the backup made just before the restore: restoring it undoes the restore. `files` there is `{ restored, missing, paths }`: how many uploaded files were put back, how many couldn't be, and the first ten of those. It is `null` for a backup of the database alone: one made before backups had files, or with `NEVELA_BACKUP_FILES=false`.
 
 Each backup in `data` has `files`: `{ count, bytes, missing, waiting }`, or `null` for one of the database alone. `missing` files were gone from their disk; `waiting` ones are left for the next backup. Beside `data`, `files` is `{ enabled, besideUploads }`: whether new backups include files, and whether they are kept in the same place as the uploads.
 

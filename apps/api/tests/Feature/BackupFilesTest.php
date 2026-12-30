@@ -3,16 +3,20 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Nevela\Laravel\Access\Access;
 use Nevela\Laravel\Auth\Confirmation;
+use Nevela\Laravel\Backup\BackupFailed;
 use Nevela\Laravel\Backup\Backups;
 use Nevela\Laravel\Backup\Files;
+use Nevela\Laravel\Console\DeployCheckCommand;
 use Nevela\Laravel\Media\Uploads;
 use Nevela\Laravel\Models\Upload;
 use Tests\TestCase;
@@ -28,6 +32,10 @@ class BackupFilesTest extends TestCase
     use DatabaseMigrations;
 
     private const PASSWORD = 'a long passphrase';
+
+    private const PAPERS = 'nevela/private/applications/cv/2026/12/';
+
+    private const COPIES = 'nevela-backups/files/papers/'.self::PAPERS;
 
     protected function setUp(): void
     {
@@ -218,6 +226,188 @@ class BackupFilesTest extends TestCase
         $lost->update(['disk' => 'papers']);
         $this->assertSame(0, Backups::make()['files']['waiting']);
         $this->assertCount(4, $this->copies());
+    }
+
+    public function test_files_that_cannot_be_read_do_not_hold_up_the_ones_after_them(): void
+    {
+        for ($i = 0; $i < 7; $i++) {
+            $this->paper("lost{$i}")->update(['disk' => 'nowhere']);
+        }
+        $this->paper('good');
+        $this->assertSame(7, Backups::make()['files']['waiting']);
+        $this->assertSame([self::COPIES.'good.pdf'], $this->copies());
+    }
+
+    public function test_half_a_copy_is_never_put_back(): void
+    {
+        $this->paper();
+        $name = Backups::make()['name'];
+        Storage::disk('backups')->put(self::COPIES.'cv.pdf', 'cv');
+        Storage::disk('papers')->deleteDirectory('nevela');
+
+        $this->assertSame(['restored' => 0, 'missing' => 1, 'paths' => [self::PAPERS.'cv.pdf']], Backups::restoreFiles($name));
+        Storage::disk('papers')->assertMissing(self::PAPERS.'cv.pdf');
+        $this->artisan('nevela:backup:restore', ['name' => $name, '--files' => true])
+            ->expectsOutputToContain('No uploaded files were put back.')
+            ->doesntExpectOutputToContain('needed putting back')
+            ->assertFailed();
+    }
+
+    public function test_a_file_whose_record_has_the_wrong_size_still_comes_back(): void
+    {
+        $this->paper()->update(['size' => 3]);
+        Backups::make();
+        // Gone from its disk, it is still known to be whole by the backup before.
+        Storage::disk('papers')->deleteDirectory('nevela');
+        $second = Backups::make();
+        $this->assertSame(0, $second['files']['missing']);
+        $this->assertSame(1, Backups::restoreFiles($second['name'])['restored']);
+        $this->assertSame('cv private', Storage::disk('papers')->get(self::PAPERS.'cv.pdf'));
+    }
+
+    public function test_no_other_backup_starts_while_a_long_restore_goes_on(): void
+    {
+        foreach (['a', 'b', 'c'] as $name) {
+            $this->paper($name);
+        }
+        $made = Backups::make()['name'];
+        foreach (['a', 'b', 'c'] as $name) {
+            Uploads::discard("private/applications/cv/2026/12/{$name}.pdf");
+        }
+        config(['nevela.backups.keep' => 1]);
+        $busy = 0;
+        // Each file takes 40 minutes: two hours in all, and the lock is for one.
+        $this->backupsDisk(reading: function (string $path) use (&$busy) {
+            if (str_contains($path, '/files/')) {
+                $this->travel(40)->minutes();
+                try {
+                    Backups::make();
+                } catch (BackupFailed $e) {
+                    $busy += Backups::busy($e) ? 1 : 0;
+                }
+            }
+        });
+        $this->assertSame(3, Backups::restoreFiles($made)['restored']);
+        $this->assertSame(3, $busy);
+        // And it is let go of at the end.
+        $this->assertNotNull(Backups::make()['files']);
+    }
+
+    public function test_a_restore_that_lost_its_lock_changes_nothing(): void
+    {
+        $this->paper();
+        $made = Backups::make()['name'];
+        $kept = $this->paper('later');
+        // Reading the backup takes so long that the lock runs out and another takes it.
+        $this->backupsDisk(reading: function (string $path) use ($made) {
+            if (str_ends_with($path, $made)) {
+                $this->travel(2)->hours();
+                Cache::lock('nevela:backups', 3600)->get();
+            }
+        });
+        try {
+            Backups::restore($made);
+            $this->fail('It was restored without its lock.');
+        } catch (BackupFailed $e) {
+            $this->assertTrue(Backups::busy($e));
+        }
+        $this->assertTrue($kept->fresh()->exists);
+    }
+
+    public function test_a_restore_with_the_cache_in_the_database_leaves_no_lock_behind(): void
+    {
+        config(['cache.default' => 'database']);
+        $this->paper();
+        // The lock held while this is made is in the database it copies.
+        $made = Backups::make()['name'];
+        $this->restore($made);
+        $this->assertNotNull(Backups::make()['files']);
+    }
+
+    public function test_a_backup_that_cannot_be_removed_keeps_its_files(): void
+    {
+        $this->paper();
+        $made = Backups::make()['name'];
+        Uploads::discard('private/applications/cv/2026/12/cv.pdf');
+        $this->backupsDisk(stuck: $made);
+        config(['nevela.backups.keep' => 1]);
+        Backups::make();
+        try {
+            Backups::delete($made);
+            $this->fail('It said it was removed.');
+        } catch (BackupFailed $e) {
+            $this->assertStringContainsString("Couldn't remove {$made}", $e->getMessage());
+        }
+        $this->assertTrue(Backups::exists($made));
+        $this->assertSame(1, Backups::restoreFiles($made)['restored']);
+    }
+
+    public function test_a_file_deleted_while_the_database_is_copied_is_still_included(): void
+    {
+        $this->paper();
+        Backups::make();
+        config(['nevela.backups.keep' => 1]);
+        // Written once the database's copy is made, and before the files are looked at.
+        $this->backupsDisk(writing: function (string $path) {
+            if (! str_contains($path, '/lists/')) {
+                Uploads::discard('private/applications/cv/2026/12/cv.pdf');
+            }
+        });
+        $made = Backups::make();
+        $this->assertSame(0, Upload::query()->count());
+        $this->assertSame(1, $made['files']['count']);
+        $this->assertSame(0, $made['files']['missing']);
+        $this->restore($made['name']);
+        $this->assertSame(1, Upload::query()->count());
+        Storage::disk('papers')->assertExists(self::PAPERS.'cv.pdf');
+    }
+
+    public function test_the_deploy_check_says_when_this_server_keeps_both(): void
+    {
+        Storage::fake('local');
+        config(['nevela.backups.disk' => 'local', 'nevela.uploads.private_disk' => 'local']);
+        $this->app['env'] = 'production';
+        Artisan::call(DeployCheckCommand::class);
+        $said = Artisan::output();
+        // Or the migrations undone after the test would ask first.
+        $this->app['env'] = 'testing';
+        $this->assertStringContainsString("Kept on this server's own disk", $said);
+        $this->assertStringContainsString('Kept in the same place as the uploaded files', $said);
+    }
+
+    /** The backups disk, with something happening as a file is read or written, or one file that can't be deleted. */
+    private function backupsDisk(?\Closure $reading = null, ?\Closure $writing = null, ?string $stuck = null): void
+    {
+        $disk = Storage::disk('backups');
+        $hooked = new class($disk->getDriver(), $disk->getAdapter(), $disk->getConfig()) extends FilesystemAdapter
+        {
+            public ?\Closure $reading = null;
+
+            public ?\Closure $writing = null;
+
+            public ?string $stuck = null;
+
+            public function readStream($path)
+            {
+                ($this->reading ?? fn () => null)($path);
+
+                return parent::readStream($path);
+            }
+
+            public function writeStream($path, $resource, array $options = [])
+            {
+                ($this->writing ?? fn () => null)($path);
+
+                return parent::writeStream($path, $resource, $options);
+            }
+
+            public function delete($paths)
+            {
+                return $this->stuck !== null && is_string($paths) && basename($paths) === $this->stuck ? false : parent::delete($paths);
+            }
+        };
+        [$hooked->reading, $hooked->writing, $hooked->stuck] = [$reading, $writing, $stuck];
+        Storage::set('backups', $hooked);
     }
 
     public function test_files_alone_can_be_put_back(): void

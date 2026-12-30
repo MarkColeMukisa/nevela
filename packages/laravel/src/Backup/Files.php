@@ -19,7 +19,8 @@ use Throwable;
  * A stored file's name is never used again, so each file is copied once, to
  * `<folder>/files/<disk>/<its path>` on the backups disk, and later backups share the copy.
  * What a backup includes is its list, `<folder>/lists/<backup>.list.gz`: a first line with the
- * totals, then one line per file. A copy is removed when no backup's list names it any more.
+ * totals, then one line per file, with the size of its copy once there is a whole one. A copy
+ * is removed when no backup's list names it any more.
  *
  * The list is written before anything is copied, with every file still waiting. A backup
  * stopped halfway therefore keeps what it copied, and the next one carries on from there.
@@ -28,15 +29,22 @@ use Throwable;
  *
  * Every write to the copies happens while Backups holds its lock.
  *
+ * @phpstan-type StoredFile array{disk: string, path: string, public: bool, size: int|null, copy?: int}
  * @phpstan-type Summary array{count: int, bytes: int, missing: int, waiting: int}
  */
 final class Files
 {
-    /** Stop copying after this long, well inside the hour Backups holds its lock for. The next backup copies the rest. */
+    /** Stop copying after this long. The next backup copies the rest. */
     public const SECONDS = 2400;
 
-    /** This many failures in a row is the disk, not the files: the rest wait for the next backup. */
+    /**
+     * A disk that fails this often in a row, and has taken this many seconds to, isn't
+     * answering: the rest of its files wait for the next backup. Files that fail at once are
+     * passed over, however many, so they never keep the ones after them from being copied.
+     */
     private const GIVE_UP_AFTER = 5;
+
+    private const GIVE_UP_SECONDS = 60;
 
     /** Whether backups include the uploaded files. */
     public static function enabled(): bool
@@ -45,34 +53,68 @@ final class Files
     }
 
     /**
+     * Write down the files there are now, before the database is copied, for backUp().
+     *
+     * @return string|null Where: the caller removes it. Null when there is nothing to note.
+     */
+    public static function note(): ?string
+    {
+        $to = null;
+        try {
+            if (! self::enabled() || ! Schema::hasTable((new Upload)->getTable())) {
+                return null;
+            }
+            self::wanted($to = self::temp());
+
+            return $to;
+        } catch (Throwable $e) {
+            report($e);
+            self::discard($to);
+
+            return null;
+        }
+    }
+
+    /**
      * Copy the files that aren't in the backups yet, and write the backup's list.
      *
+     * @param  string|null  $noted  From note(): files deleted since are in the database's copy, so they are included
      * @return Summary|null How it went, or null when backups don't include files
      */
-    public static function backUp(string $backup): ?array
+    public static function backUp(string $backup, ?string $noted = null): ?array
     {
         if (! self::enabled() || ! Schema::hasTable((new Upload)->getTable())) {
             return null;
         }
-        $wanted = self::temp();
-        $finished = self::temp();
+        $wanted = $finished = null;
         $summary = ['count' => 0, 'bytes' => 0, 'missing' => 0, 'waiting' => 0];
         try {
-            $summary = self::wanted($wanted);
+            $wanted = self::temp();
+            $finished = self::temp();
+            $summary = self::wanted($wanted, $noted);
+            $sizes = self::copySizes();
             self::putList($backup, $wanted, $summary);
 
             $stored = self::stored();
             $done = array_merge($summary, ['missing' => 0, 'waiting' => 0]);
             $until = microtime(true) + self::SECONDS;
-            $failures = 0;
+            /** @var array<string, array{int, float}> $failing By disk: failures in a row, and the seconds they took */
+            $failing = [];
             $out = self::open($finished, 'wb');
             foreach (self::lines($wanted) as $file) {
-                $state = self::keep($file, $stored, $failures < self::GIVE_UP_AFTER && microtime(true) < $until);
-                $failures = match ($state) {
-                    'failed' => $failures + 1,
-                    'copied', 'missing' => 0,
-                    default => $failures,
-                };
+                if (! Backups::hold()) {
+                    throw new BackupFailed('Another backup or a restore started before the files were copied.');
+                }
+                [$failures, $seconds] = $failing[$file['disk']] ?? [0, 0.0];
+                $answers = $failures < self::GIVE_UP_AFTER || $seconds < self::GIVE_UP_SECONDS;
+                $started = microtime(true);
+                // The same failure for every file of a disk is told a few times, not thousands.
+                $state = self::keep($file, $stored, $sizes, $answers && $started < $until, $failures < self::GIVE_UP_AFTER);
+                if ($state === 'failed') {
+                    $failing[$file['disk']] = [$failures + 1, $seconds + microtime(true) - $started];
+                } elseif ($state === 'copied' || $state === 'missing') {
+                    unset($failing[$file['disk']]);
+                }
                 if ($state === 'missing') {
                     $done['missing']++;
                 } elseif ($state === 'failed' || $state === 'waiting') {
@@ -89,8 +131,8 @@ final class Files
 
             return array_merge($summary, ['waiting' => max(1, $summary['count'])]);
         } finally {
-            @unlink($wanted);
-            @unlink($finished);
+            self::discard($wanted);
+            self::discard($finished);
         }
     }
 
@@ -106,14 +148,19 @@ final class Files
     public static function restore(string $backup): ?array
     {
         $result = ['restored' => 0, 'missing' => 0, 'paths' => []];
-        $list = self::temp();
+        $list = null;
         try {
             if (! self::disk()->exists(self::listPath($backup))) {
                 return null;
             }
+            $list = self::temp();
             self::getList($backup, $list);
             $there = [];
+            $copies = null;
             foreach (self::lines($list) as $file) {
+                if (! Backups::hold()) {
+                    throw new BackupFailed('Another backup or a restore started before the files were put back.');
+                }
                 $folder = $file['disk'].':'.strtok($file['path'], '/');
                 try {
                     $disk = Storage::disk($file['disk']);
@@ -121,7 +168,10 @@ final class Files
                     if (array_key_exists($file['path'], $there[$folder])) {
                         continue;
                     }
-                    $state = self::copy(self::disk(), self::copyPath($file), $disk, $file['path'], $file['public'] ? 'public' : 'private');
+                    $copies ??= self::stored();
+                    $state = self::whole($file, $copies)
+                        ? self::copy(self::disk(), self::copyPath($file), $disk, $file['path'], $file['public'] ? 'public' : 'private')
+                        : 'missing';
                 } catch (Throwable $e) {
                     report($e);
                     $state = 'failed';
@@ -140,7 +190,7 @@ final class Files
             report($e);
             $result['missing'] = max(1, $result['missing']);
         } finally {
-            @unlink($list);
+            self::discard($list);
             Uploads::forget();
         }
 
@@ -159,11 +209,12 @@ final class Files
         if (is_array($cached)) {
             return $cached;
         }
-        $list = self::temp();
+        $list = null;
         try {
             if (! self::disk()->exists(self::listPath($backup))) {
                 return null;
             }
+            $list = self::temp();
             $summary = self::getList($backup, $list);
             // A complete list never changes again. One with files waiting may still be being made.
             if ($summary['waiting'] === 0) {
@@ -176,7 +227,7 @@ final class Files
 
             return null;
         } finally {
-            @unlink($list);
+            self::discard($list);
         }
     }
 
@@ -195,12 +246,13 @@ final class Files
      */
     public static function collect(): int
     {
-        $list = self::temp();
+        $list = null;
         try {
             $unused = self::stored();
             if ($unused === []) {
                 return 0;
             }
+            $list = self::temp();
             foreach (self::disk()->files(self::folder('lists')) as $path) {
                 $backup = basename($path, '.list.gz');
                 if (! Backups::exists($backup)) {
@@ -213,17 +265,23 @@ final class Files
                     unset($unused[self::copyPath($file)]);
                 }
             }
+            $removed = 0;
             foreach (array_keys($unused) as $path) {
+                // Another backup may have started, and be using them.
+                if (! Backups::hold()) {
+                    break;
+                }
                 self::disk()->delete($path);
+                $removed++;
             }
 
-            return count($unused);
+            return $removed;
         } catch (Throwable $e) {
             report($e);
 
             return 0;
         } finally {
-            @unlink($list);
+            self::discard($list);
         }
     }
 
@@ -257,17 +315,24 @@ final class Files
     // ---- One file ------------------------------------------------------------------------
 
     /**
-     * Make sure there is a whole copy of a file.
+     * Make sure there is a whole copy of a file, and note the copy's size in `$file`.
      *
-     * @param  array{disk: string, path: string, public: bool, size: int|null}  $file
+     * @param  StoredFile  $file
      * @param  array<string, int|null>  $stored  Size by path, of the copies there are
+     * @param  array<string, int>  $sizes  From copySizes()
+     * @param  bool  $tell  Whether to report a failure
      * @return 'kept'|'copied'|'missing'|'failed'|'waiting'
      */
-    private static function keep(array $file, array &$stored, bool $mayCopy): string
+    private static function keep(array &$file, array &$stored, array $sizes, bool $mayCopy, bool $tell): string
     {
         $path = self::copyPath($file);
         $there = array_key_exists($path, $stored);
-        if ($there && ($stored[$path] === null || $stored[$path] === $file['size'])) {
+        if ($there && $stored[$path] === null) {
+            return 'kept';
+        }
+        if ($there && $stored[$path] === ($sizes[$path] ?? $file['size'])) {
+            $file['copy'] = $stored[$path];
+
             return 'kept';
         }
         if (! $mayCopy) {
@@ -278,19 +343,80 @@ final class Files
             // Another size than its record says: either the copy was cut short, or the record is
             // wrong, and only the file itself can tell.
             if ($there && $from->exists($file['path']) && $from->size($file['path']) === $stored[$path]) {
+                $file['copy'] = $stored[$path];
+
                 return 'kept';
             }
             $state = self::copy($from, $file['path'], self::disk(), $path, 'private');
+            if ($state === 'copied') {
+                $file['copy'] = $stored[$path] = self::disk()->size($path);
+            }
         } catch (Throwable $e) {
-            report($e);
+            if ($tell) {
+                report($e);
+            }
 
             return 'failed';
         }
-        if ($state === 'copied') {
-            $stored[$path] = $file['size'];
-        }
 
         return $state;
+    }
+
+    /**
+     * Whether a file's copy is there, and all of it. A backup that was stopped may have left
+     * half of one, which put back would be taken for the file from then on.
+     *
+     * @param  StoredFile  $file
+     * @param  array<string, int|null>  $stored
+     */
+    private static function whole(array $file, array $stored): bool
+    {
+        $path = self::copyPath($file);
+        if (! array_key_exists($path, $stored)) {
+            return false;
+        }
+        $size = $file['copy'] ?? $file['size'];
+
+        return $size === null || $stored[$path] === null || $stored[$path] === $size;
+    }
+
+    /**
+     * The copies whose size isn't what the upload's record says, as the latest finished list
+     * has them: the record is wrong, and once the file itself is gone only the list can tell.
+     *
+     * @return array<string, int> Size by path
+     */
+    private static function copySizes(): array
+    {
+        $list = self::temp();
+        try {
+            $paths = self::disk()->files(self::folder('lists'));
+            rsort($paths);
+            foreach ($paths as $path) {
+                try {
+                    self::getList(basename($path, '.list.gz'), $list);
+                } catch (Throwable) {
+                    continue; // damaged, which collect() reports
+                }
+                $sizes = [];
+                $finished = false;
+                foreach (self::lines($list) as $file) {
+                    if (isset($file['copy'])) {
+                        $finished = true;
+                        if ($file['copy'] !== $file['size']) {
+                            $sizes[self::copyPath($file)] = $file['copy'];
+                        }
+                    }
+                }
+                if ($finished) {
+                    return $sizes;
+                }
+            }
+
+            return [];
+        } finally {
+            self::discard($list);
+        }
     }
 
     /** @return 'copied'|'missing'|'failed' */
@@ -332,14 +458,19 @@ final class Files
      * Write down every uploaded file there is a record of: the file, the sizes made from it
      * and its original.
      *
+     * @param  string|null  $noted  An earlier one, whose files are included too
      * @return Summary With every file waiting
      */
-    private static function wanted(string $to): array
+    private static function wanted(string $to, ?string $noted = null): array
     {
+        $seen = [];
         $count = 0;
         $bytes = 0;
         $out = self::open($to, 'wb');
-        $write = function (string $disk, string $path, bool $public, ?int $size) use ($out, &$count, &$bytes): void {
+        $write = function (string $disk, string $path, bool $public, ?int $size) use ($out, $noted, &$seen, &$count, &$bytes): void {
+            if ($noted !== null) {
+                $seen["{$disk}:{$path}"] = true;
+            }
             fwrite($out, json_encode(['disk' => $disk, 'path' => $path, 'public' => $public, 'size' => $size], JSON_THROW_ON_ERROR)."\n");
             $count++;
             $bytes += (int) $size;
@@ -353,6 +484,11 @@ final class Files
                 }
                 if ($upload->original_key !== null) {
                     $write(self::originalsDisk(), $upload->original_key, false, $upload->original_size);
+                }
+            }
+            foreach ($noted === null ? [] : self::lines($noted) as $file) {
+                if (! isset($seen["{$file['disk']}:{$file['path']}"])) {
+                    $write($file['disk'], $file['path'], $file['public'], $file['size']);
                 }
             }
         } finally {
@@ -413,7 +549,7 @@ final class Files
         return $summary;
     }
 
-    /** @return iterable<array{disk: string, path: string, public: bool, size: int|null}> */
+    /** @return iterable<StoredFile> */
     private static function lines(string $list): iterable
     {
         $in = self::open($list, 'rb');
@@ -502,5 +638,12 @@ final class Files
         }
 
         return $path;
+    }
+
+    private static function discard(?string $temp): void
+    {
+        if ($temp !== null) {
+            @unlink($temp);
+        }
     }
 }

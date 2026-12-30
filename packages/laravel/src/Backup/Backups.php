@@ -2,6 +2,7 @@
 
 namespace Nevela\Laravel\Backup;
 
+use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -41,6 +42,16 @@ final class Backups
     public const REASONS = ['scheduled', 'manual', 'cli', 'before-restore'];
 
     private const LOCK = 'nevela:backups';
+
+    /** How long the lock lasts unless it is renewed (hold), so a backup that was killed doesn't stop the next for long. */
+    private const LEASE = 3600;
+
+    /** While the database is loaded back the lock can't be renewed: it may be kept in that very database. */
+    private const LOAD_LEASE = 6 * 3600;
+
+    private static ?Lock $held = null;
+
+    private static int $heldAt = 0;
 
     /** The disk the copies are kept on. */
     public static function diskName(): string
@@ -210,6 +221,9 @@ final class Backups
             $raw = self::temp();
             try {
                 self::gunzip($name, $raw);
+                if (! self::hold(self::LOAD_LEASE)) {
+                    throw new BackupFailed(self::BUSY);
+                }
                 $down = false;
                 if (in_array($driver, ['mysql', 'mariadb'], true) && ! app()->isDownForMaintenance()) {
                     Artisan::call('down', ['--retry' => 15]);
@@ -221,6 +235,7 @@ final class Backups
                         'pgsql' => self::loadPostgres($raw),
                         default => self::loadMysql($raw),
                     };
+                    self::holdAgain();
                     self::keepSchedule($schedule);
                 } finally {
                     if ($down) {
@@ -256,8 +271,9 @@ final class Backups
         if (! self::exists($name)) {
             throw new BackupFailed("There is no backup called {$name}.");
         }
-        self::disk()->delete(self::path($name));
-        Files::forget($name);
+        if (! self::remove($name)) {
+            throw new BackupFailed("Couldn't remove {$name} from the ".self::diskName().' disk.');
+        }
         try {
             self::locked(fn () => Files::collect());
         } catch (BackupFailed $e) {
@@ -273,14 +289,29 @@ final class Backups
     {
         $removed = 0;
         foreach (array_slice(self::all(), self::keep()) as $old) {
-            if ($old['name'] !== $just && $old['name'] !== $also) {
-                self::disk()->delete(self::path($old['name']));
-                Files::forget($old['name']);
+            if ($old['name'] !== $just && $old['name'] !== $also && self::remove($old['name'])) {
                 $removed++;
             }
         }
 
         return $removed;
+    }
+
+    /** One copy and its list of files. The list stays when the copy does: without it, the files only it has would go. */
+    private static function remove(string $name): bool
+    {
+        try {
+            if (! self::disk()->delete(self::path($name))) {
+                return false;
+            }
+        } catch (Throwable $e) {
+            report($e);
+
+            return false;
+        }
+        Files::forget($name);
+
+        return true;
     }
 
     /** @return array{name: string, size: int, createdAt: string, reason: string, kind: string, files: array{count: int, bytes: int, missing: int, waiting: int}|null} */
@@ -310,6 +341,8 @@ final class Backups
 
         $raw = self::temp();
         $packed = self::temp();
+        // Before the copy as well as after: a file deleted while it is made is still in it.
+        $noted = Files::note();
         try {
             match ($driver) {
                 'sqlite' => DB::statement('VACUUM INTO '.DB::connection()->getPdo()->quote($raw)),
@@ -327,14 +360,22 @@ final class Backups
                     fclose($stream);
                 }
             }
+            // Copying files can take long, and these can be large.
+            @unlink($raw);
+            @unlink($packed);
+            // After the database's copy is safe: nothing about a file can lose it.
+            $files = Files::backUp($name, $noted);
         } finally {
             @unlink($raw);
             @unlink($packed);
+            if ($noted !== null) {
+                @unlink($noted);
+            }
         }
-        // After the database's copy is safe: nothing about a file can lose it.
-        $files = Files::backUp($name);
-        self::prune($name, $keepToo);
-        Files::collect();
+        if (self::hold()) {
+            self::prune($name, $keepToo);
+            Files::collect();
+        }
 
         return self::describe($name) + ['files' => $files];
     }
@@ -394,16 +435,65 @@ final class Backups
     /** One backup or restore at a time, on every server the app runs on. */
     private static function locked(callable $work): mixed
     {
-        $lock = Cache::lock(self::LOCK, 3600);
+        $lock = Cache::lock(self::LOCK, self::LEASE);
         if (! $lock->get()) {
             throw new BackupFailed(self::BUSY);
         }
+        self::$held = $lock;
+        self::$heldAt = now()->getTimestamp();
         try {
             @set_time_limit(0);
 
             return $work();
         } finally {
+            self::$held = null;
             $lock->release();
+        }
+    }
+
+    /**
+     * Keep the lock while the work goes on: called often, renews it once a minute. False when
+     * another backup or restore has taken it, and nothing that one could undo may go on.
+     */
+    public static function hold(int $seconds = self::LEASE): bool
+    {
+        $now = now()->getTimestamp();
+        if (self::$held === null || ($seconds === self::LEASE && $now - self::$heldAt < 60)) {
+            return true;
+        }
+        try {
+            // It ran out, but nobody took it: ours again.
+            $held = self::$held->refresh($seconds) || (self::$held->get() && self::$held->refresh($seconds));
+        } catch (Throwable $e) {
+            // The cache didn't answer, or can't renew a lock: ours until it would have run out.
+            if ($now - self::$heldAt < self::LEASE) {
+                return true;
+            }
+            report($e);
+
+            return false;
+        }
+        if ($held) {
+            self::$heldAt = $now;
+        }
+
+        return $held;
+    }
+
+    /**
+     * After the database was loaded back. With the cache in the database, the lock went with
+     * it, and what came back is the one held when the backup was made.
+     */
+    private static function holdAgain(): void
+    {
+        try {
+            if (self::$held !== null && ! self::$held->refresh(self::LEASE)) {
+                self::$held->forceRelease();
+                self::$held->get();
+            }
+            self::$heldAt = now()->getTimestamp();
+        } catch (Throwable $e) {
+            report($e);
         }
     }
 
@@ -421,7 +511,7 @@ final class Backups
         self::run([
             self::find('pg_dump'), '--no-owner', '--no-privileges', '--clean', '--if-exists', '--format=plain', "--file={$to}",
             ...self::postgresTarget($c),
-        ], self::postgresEnv($c));
+        ], self::postgresEnv($c), hold: true);
     }
 
     private static function loadPostgres(string $from): void
@@ -505,7 +595,7 @@ final class Backups
         self::run([
             self::find((string) self::dumpTool()), '--single-transaction', '--quick', '--routines', '--triggers', '--no-tablespaces', '--skip-comments', "--result-file={$to}",
             ...self::mysqlTarget($c), (string) $c['database'],
-        ], self::mysqlEnv($c));
+        ], self::mysqlEnv($c), hold: true);
     }
 
     private static function loadMysql(string $from): void
@@ -608,14 +698,20 @@ final class Backups
      * @param  list<string|null>  $command
      * @param  array<string, string>  $env
      * @param  resource|null  $input
+     * @param  bool  $hold  Renew the lock while it runs
      */
-    private static function run(array $command, array $env, $input = null): void
+    private static function run(array $command, array $env, $input = null, bool $hold = false): void
     {
         if (in_array(null, $command, true)) {
             throw new BackupFailed((string) self::problem());
         }
         $process = new Process($command, base_path(), $env, $input, null);
-        $process->run();
+        $process->start();
+        while ($hold && $process->isRunning()) {
+            self::hold();
+            usleep(20_000);
+        }
+        $process->wait();
         if (! $process->isSuccessful()) {
             $said = trim($process->getErrorOutput()) ?: trim($process->getOutput());
             foreach ($env as $secret) {
@@ -647,6 +743,7 @@ final class Backups
         try {
             while (! feof($in)) {
                 gzwrite($out, (string) fread($in, 1 << 20));
+                self::hold();
             }
         } finally {
             fclose($in);
@@ -679,6 +776,7 @@ final class Backups
                         throw new BackupFailed("{$name} is damaged: it doesn't unpack.");
                     }
                     fwrite($out, $chunk);
+                    self::hold();
                 }
             } finally {
                 gzclose($in);
